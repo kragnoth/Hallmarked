@@ -7,8 +7,8 @@
         "name": "work_bite",
         "attribute": "minecraft:player.block_break_speed",
         "operation": "multiply_total",
-        "min": -0.08,
-        "max": 0.08
+        "min": -0.15,
+        "max": 0.2
       }
     ]
   }

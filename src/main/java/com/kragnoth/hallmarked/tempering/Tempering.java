@@ -39,7 +39,7 @@ public final class Tempering {
     /** Applies one weighted outcome in place and returns it (null if no outcomes are loaded). */
     @Nullable
     public static TemperOutcome temper(ItemStack stack, RandomSource random) {
-        TemperOutcome outcome = pick(random);
+        TemperOutcome outcome = pick(random, Grading.temperBias(Grading.dataOf(stack)));
         if (outcome == null) return null;
         GradeData d = Grading.dataOf(stack);
         TemperOutcome.Effect effect = outcome.effect();
@@ -68,16 +68,26 @@ public final class Tempering {
     }
 
     @Nullable
-    private static TemperOutcome pick(RandomSource random) {
-        long total = 0;
-        for (TemperOutcome o : OUTCOMES.all()) total += o.weight();
+    /** Weighted pick; {@code bias} (from workmanship) tips Ascend/Forbidden up and the flaw down, or the reverse. */
+    private static TemperOutcome pick(RandomSource random, double bias) {
+        double total = 0;
+        for (TemperOutcome o : OUTCOMES.all()) total += biased(o, bias);
         if (total <= 0) return null;
-        long pick = (long) (random.nextDouble() * total);
+        double pick = random.nextDouble() * total;
         for (TemperOutcome o : OUTCOMES.all()) {
-            pick -= o.weight();
+            pick -= biased(o, bias);
             if (pick < 0) return o;
         }
         return null;
+    }
+
+    public static double biased(TemperOutcome o, double bias) {
+        double f = switch (o.effect()) {
+            case ASCEND, FORBIDDEN -> 1.0 + bias;
+            case FLAW -> 1.0 - bias;
+            default -> 1.0;
+        };
+        return o.weight() * Math.max(0.1, f);
     }
 
     /** Lowest-ranked grade above this one that can actually roll (skips weight-0 grades such as Unique). */

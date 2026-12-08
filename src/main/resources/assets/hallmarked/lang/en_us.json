@@ -463,5 +463,6 @@
   "hallmarked.charm.depth_strider": "Depth Strider",
   "hallmarked.charm.thorns": "Thorns",
   "hallmarked.charm.swift_sneak": "Swift Sneak",
-  "hallmarked.charm.soul_speed": "Soul Speed"
+  "hallmarked.charm.soul_speed": "Soul Speed",
+  "tooltip.hallmarked.work.base": "%s: %s base %s"
 }

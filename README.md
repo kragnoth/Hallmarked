@@ -14,9 +14,11 @@ It was built for the **Gearwright's Hollow** modpack.
   after every other loot change, so gear added by other mods, LootJS scripts or Lootr counts as found loot too.
   Matching affix pairs fuse into named compounds (Honed + of Haste becomes *Duelist's*) that also shape item titles.
   See [docs/GRADES.md](docs/GRADES.md).
-- **Workmanship and charms, Asheron's Call-style:** every graded piece's own base stats (edge, balance, bite, draw,
-  plating, temper) mutate between a minimum and a maximum, shown as *Workmanship 1-10*. The grade sets the band; luck,
-  where it was found and which chest it came from tip the roll inside it. Better grades can carry **lesser** and
+- **Workmanship and charms, Asheron's Call-style:** every graded piece's own base stats roll between a minimum and a
+  maximum - an iron sword's base damage lands anywhere from 4.8 to 7.8, armor's base armor from x0.8 to x1.25 - with
+  enchantments and everything else stacking on top. Shown as *Workmanship 1-10*; the grade sets the band, and luck,
+  where it was found and which chest it came from tip the roll inside it. Fine work salvages for more scrap and fares
+  better at the Ashen Altar. Better grades can carry **lesser** and
   **greater charms**: +1 / +2 levels of an enchantment that suits the piece. See [docs/WORKMANSHIP.md](docs/WORKMANSHIP.md).
 - **Inlays:** add known, fixed stats at the smithing table with a Smith's Stamp and a common material. Quartz gives
   +1 Sharpness, Lapis gives +1 Fortune and Looting, Copper gives +1 Unbreaking, and so on. The number of slots

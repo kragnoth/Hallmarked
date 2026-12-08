@@ -236,7 +236,19 @@ public final class ClientEvents {
                 ChatFormatting c = work >= 9 ? ChatFormatting.GOLD : work >= 7 ? ChatFormatting.YELLOW : work <= 3 ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY;
                 block.add(Component.translatable("tooltip.hallmarked.workmanship", Component.literal(String.valueOf(work)).withStyle(c))
                         .withStyle(ChatFormatting.GRAY));
-                if (full) addLines(block, entries, Marks.Origin.WORK, advanced, List.of());
+                if (full) {
+                    for (Marks.BaseScale bs : Marks.baseScales(stack)) {   // the item's own base stats, rescaled
+                        double pctv = (bs.factor() - 1.0) * 100.0;
+                        MutableComponent line = Component.literal(" ").append(Component.translatable("tooltip.hallmarked.work.base",
+                                Component.translatable(bs.label()), (pctv >= 0 ? "+" : "") + FMT.format(pctv) + "%",
+                                Component.translatable(bs.attribute().value().getDescriptionId())))
+                                .withStyle(pctv >= 0 ? ChatFormatting.BLUE : ChatFormatting.RED);
+                        if (advanced) line.append(Component.literal("  [x" + FMT.format(bs.min()) + " .. x" + FMT.format(bs.max()) + "]")
+                                .withStyle(ChatFormatting.DARK_GRAY));
+                        block.add(line);
+                    }
+                    addLines(block, entries, Marks.Origin.WORK, advanced, List.of());
+                }
             }
             if (!charms) return;
             if (!full) {

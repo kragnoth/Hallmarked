@@ -72,7 +72,9 @@ public final class InlayEvents {
         var grade = com.kragnoth.hallmarked.grade.Grading.gradeOf(target);
         if (grade == null) grade = com.kragnoth.hallmarked.grade.Grading.findGrade("common");
         if (grade == null || grade.salvage() <= 0) return;
-        event.setOutput(new ItemStack(HMRegistries.SMITHS_SCRAP.get(), grade.salvage()));
+        int scrap = Math.max(1, grade.salvage() + com.kragnoth.hallmarked.grade.Grading.workSalvageBonus(
+                com.kragnoth.hallmarked.grade.Grading.dataOf(target)));
+        event.setOutput(new ItemStack(HMRegistries.SMITHS_SCRAP.get(), scrap));
         event.setXp(grade.rank());
     }
 }

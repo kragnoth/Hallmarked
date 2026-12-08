@@ -16,51 +16,67 @@ item is **mutated** - its own stats roll somewhere between a minimum and a maxim
 | Minor / major cantrips | **lesser / greater charms** (this page) |
 
 ## Workmanship
-Every graded piece rolls its **own base stats**, set once with its grade: a sword's edge (damage) and balance (swing
-speed), a pickaxe's bite (mining speed), a bow's draw (projectile damage), armor's plating and temper (armor,
-toughness), a shield's boss. Two iron swords are never quite the same.
+Every graded piece rolls its **own base stats**, set once with its grade. Weapons and armor roll the base numbers
+themselves: the item's default modifiers (vanilla's `base_attack_damage`, `base_attack_speed`, `armor.*`, or a modded
+item's own) are rescaled, so the green tooltip line *is* the rolled base - an iron sword may come out at 4.8 or 7.8
+Attack Damage, a modded 20-damage greatsword at 16 or 26 - and Sharpness, affixes, qualities, inlays and charms all stack
+on top of it. Bows, diggers and shields, which have no base modifier for these stats, get an added modifier instead.
 
-* Each stat's range is symmetric around the vanilla item: a middling roll is the item as vanilla makes it.
+* The base is rescaled at runtime (NeoForge's item-attribute event), not written into the stack, so a netherite upgrade
+  re-bases on the new item and editing a range in data rebalances gear players already have.
 * The **grade** sets the band the rolls land in; **luck** skews where in the band (see below). The tooltip shows the
-  average as **Workmanship 1-10**; Shift shows the stat lines, and advanced tooltips (F3+H) each stat's range.
+  average as **Workmanship 1-10**; Shift shows each stat (*Edge: +18% base Attack Damage*), advanced tooltips (F3+H)
+  its range.
+* A stat that only rescales a base the item doesn't have isn't rolled (no Temper on iron armor: no toughness).
 * Workmanship also swings max durability: Workmanship 10 lasts 15 % longer, Workmanship 1 15 % shorter
   (`WorkmanshipDurability`), on top of the grade's own `durability`.
 * It is the build, not a mark: visible and active even while a piece is Unappraised, kept through re-marking at the
   Assay Anvil, re-rolled (in the new band) when the Ashen Altar ascends a piece.
 * Uniques and set pieces have fixed stats and no workmanship. Gear graded before 1.21 has none.
 
-| Grade | Workmanship band | Typical Workmanship |
-|---|---|---|
-| Shoddy | 0 - 35 % | 1 - 4 |
-| Common | 15 - 70 % | 2 - 7 |
-| Journeyman | 30 - 80 % | 4 - 8 |
-| Masterwork | 50 - 95 % | 6 - 10 |
-| Gearwrought | 70 - 100 % | 7 - 10 |
+| Grade | Workmanship band | Typical Workmanship | Iron sword damage (vanilla 6) |
+|---|---|---|---|
+| Shoddy | 0 - 35 % | 1 - 4 | 4.8 - 5.9 |
+| Common | 15 - 70 % | 2 - 7 | 5.3 - 6.9 |
+| Journeyman | 30 - 80 % | 4 - 8 | 5.7 - 7.2 |
+| Masterwork | 50 - 95 % | 6 - 10 | 6.3 - 7.7 |
+| Gearwrought | 70 - 100 % | 7 - 10 | 6.9 - 7.8 |
+
+So a fine iron sword can out-hit a poor diamond one (5.6 - 9.1), as in Asheron's Call.
 
 **Luck skew.** A unit roll *u* becomes `1-(1-u)^k` for positive luck and `u^k` for negative luck, with
 `k = 1 + |luck| × WorkmanshipLuck` (0.25). Luck is the same total that tips grade odds: the roller's Luck attribute,
-every matching region, the loot table's `loot_odds` entry and the material tier. So an early village chest (luck -2)
-leans to the bottom of each band and a deep vault (+1.5) to the top, exactly like AC's per-profile "quality".
-Gold's `roll_bonus` and crude gear's `max_roll` apply to workmanship as they do to affixes.
+every matching region, the loot table's `loot_odds` entry and the material tier. Gold's `roll_bonus` and crude gear's
+`max_roll` apply to workmanship as they do to affixes.
 
-`data/<ns>/workmanship/<id>.json` - the same shape as an affix (sections, min/max modifiers, optional `for`):
+**Workmanship in the loot loop** (AC: workmanship decided salvage yield and tinkering odds):
+* **Salvage:** Smith's Scrap from a grindstone gets Workmanship 1-3 -1 (at least 1), 4-6 +0, 7-9 +1, 10 +2
+  (`WorkmanshipSalvage`).
+* **Ashen Altar:** the good outcomes' weights (Ascend, Forbidden) × `1 + (Workmanship - 5.5) × 0.08`, the flaw's ×
+  `1 - ...` (`WorkmanshipTempering`). With the default outcomes: Workmanship 1 = 35 % good / 44 % marred,
+  5 = 48 % / 32 %, 10 = 63 % / 18 %. Fine work is the piece worth gambling.
+* Inlays are unchanged: known, fixed stats, no failure.
+
+`data/<ns>/workmanship/<id>.json` - sections like an affix; `"operation": "base"` rescales the item's own modifier
+(factor > 0, applied to the attribute total from the item, i.e. including the attribute's default value):
 ```json
 { "name": "hallmarked.work.edge", "for": "weapon",
-  "tool": { "modifiers": [ { "name": "work_edge", "attribute": "minecraft:generic.attack_damage",
-                             "operation": "multiply_total", "min": -0.08, "max": 0.08 } ] } }
+  "tool": { "modifiers": [ { "name": "edge", "attribute": "minecraft:generic.attack_damage",
+                             "operation": "base", "min": 0.8, "max": 1.3 } ] } }
 ```
-Every stat that applies to an item rolls (there is no picking). Items store a 0-1 roll per stat, so editing a range
-rebalances existing gear. `"weight": 0` stops a stat rolling on new gear; `"enabled": false` removes it.
+Other operations (`addition`, `multiply_base`, `multiply_total`) add a modifier as affixes do. Every stat that applies
+rolls (there is no picking). Items store a 0-1 roll per stat. `"weight": 0` stops a stat rolling on new gear;
+`"enabled": false` removes it.
 
-| Stat | On | Range |
+| Stat | On | Roll |
 |---|---|---|
-| Edge | weapons | ±8 % attack damage |
-| Balance | weapons | ±5 % attack speed |
-| Bite | diggers | ±8 % mining speed |
-| Draw | bows, crossbows | ±8 % projectile damage |
-| Plating | armor | −3 % .. +4 % armor |
-| Temper | armor | −0.25 .. +0.5 toughness |
-| Boss | shields | −0.25 .. +0.75 armor |
+| Edge | weapons | base attack damage ×0.8 .. ×1.3 |
+| Balance | weapons | base attack speed ×0.9 .. ×1.12 |
+| Bite | diggers | −15 % .. +20 % mining speed |
+| Draw | bows, crossbows | −12 % .. +18 % projectile damage |
+| Plating | armor | base armor ×0.8 .. ×1.25 |
+| Temper | armor with toughness | base toughness ×0.75 .. ×1.35 |
+| Boss | shields | −0.5 .. +1.5 armor |
 
 Grade keys: `"workmanship": { "min": 0.5, "max": 0.95 }` (defaults 0.2 - 0.8).
 
@@ -96,3 +112,5 @@ enchantments work the same way; add `"requires_mods"` so the file only loads wit
 | `WorkmanshipLuck` | 0.25 | how hard luck skews workmanship rolls |
 | `WorkmanshipDurability` | 0.15 | max-durability swing at Workmanship 1 / 10 |
 | `Charms` | true | roll charms on newly graded gear |
+| `WorkmanshipSalvage` | true | workmanship changes Smith's Scrap from salvage |
+| `WorkmanshipTempering` | 0.08 | how much workmanship tips the Ashen Altar |

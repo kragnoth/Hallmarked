@@ -78,6 +78,7 @@ public final class CommonEvents {
 
     @SubscribeEvent
     public static void onItemAttributes(ItemAttributeModifierEvent event) {
+        Marks.applyBaseScales(event); // workmanship: the item's own base stats first, so everything else falls on top
         for (Marks.Entry e : Marks.of(event.getItemStack())) {
             if (e.slot() != null) event.addModifier(e.attribute(), e.modifier(), e.slot());
         }

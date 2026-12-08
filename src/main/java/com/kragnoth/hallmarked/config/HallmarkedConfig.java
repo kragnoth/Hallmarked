@@ -21,6 +21,8 @@ public final class HallmarkedConfig {
     public static final ModConfigSpec.DoubleValue WORKMANSHIP_LUCK;
     public static final ModConfigSpec.DoubleValue WORKMANSHIP_DURABILITY;
     public static final ModConfigSpec.BooleanValue CHARMS;
+    public static final ModConfigSpec.BooleanValue WORKMANSHIP_SALVAGE;
+    public static final ModConfigSpec.DoubleValue WORKMANSHIP_TEMPERING;
     public static final ModConfigSpec.BooleanValue PROCS;
     public static final ModConfigSpec.BooleanValue MOB_PROCS;
     public static final ModConfigSpec.DoubleValue SMART_DROP;
@@ -88,6 +90,14 @@ public final class HallmarkedConfig {
                 .comment("If true, better grades can roll charms: +1 (lesser) or +2 (greater) virtual levels of an enchantment",
                         "that suits the piece (data/<namespace>/charms/*.json; chances per grade under \"charms\").")
                 .define("Charms", true);
+        WORKMANSHIP_SALVAGE = b
+                .comment("If true, workmanship changes the Smith's Scrap a grindstone gives: Workmanship 1-3 -1 (at least 1),",
+                        "4-6 +0, 7-9 +1, 10 +2. Fine work is worth breaking down; poor work is fodder.")
+                .define("WorkmanshipSalvage", true);
+        WORKMANSHIP_TEMPERING = b
+                .comment("How much workmanship tips the Ashen Altar: Ascend/Forbidden weights x (1 + (Workmanship - 5.5) * this),",
+                        "the flaw's x (1 - ...). 0.08: Workmanship 10 = good x1.36 / flaw x0.64; Workmanship 1 the reverse.")
+                .defineInRange("WorkmanshipTempering", 0.08, 0.0, 0.2);
         b.pop();
 
         b.push("Procs");

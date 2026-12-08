@@ -6,8 +6,8 @@
         "name": "work_boss",
         "attribute": "minecraft:generic.armor",
         "operation": "addition",
-        "min": -0.25,
-        "max": 0.75
+        "min": -0.5,
+        "max": 1.5
       }
     ]
   }

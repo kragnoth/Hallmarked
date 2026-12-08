@@ -68,11 +68,12 @@ public final class Marks {
         GradeData all = Grading.dataOf(stack);
         if (all != null) {
             for (GradeData.Rolled r : all.work()) {
-                Affix w = Grading.WORKMANSHIP.get(r.affix());
+                WorkStat w = Grading.WORKMANSHIP.get(r.affix());
                 if (w == null) continue;
                 Equipment.Applied ap = Equipment.applied(w, stack);
                 if (ap == null) continue;
-                for (Affix.Mod m : w.section(ap.section())) {
+                for (WorkStat.Mod m : w.section(ap.section())) {
+                    if (m.base()) continue; // base lines rescale the item's own modifier: see baseScales
                     m.attribute().ifPresent(attr -> emit(out, attr, "work/" + m.name() + ap.idSuffix(),
                             m.value(r.roll()), m.operation(), ap.slot(), Origin.WORK, w.name(), m.min(), m.max(), -1, false));
                 }
@@ -123,6 +124,49 @@ public final class Marks {
         // Distinct id prefix so a sealed copy of an inlay stacks with the regular one instead of replacing it.
         if (sealed != null) emitInlay(out, stack, sealed, "sealed/", SEALED_INDEX);
         return out;
+    }
+
+    /** A workmanship "base" line: the item's own default modifier for {@code attribute} is scaled by {@code factor}. */
+    public record BaseScale(Holder<Attribute> attribute, double factor, String label, double min, double max) {}
+
+    /** The workmanship "base" factors for this stack (empty when it has none). */
+    public static List<BaseScale> baseScales(ItemStack stack) {
+        GradeData d = Grading.dataOf(stack);
+        if (d == null || d.work().isEmpty()) return List.of();
+        List<BaseScale> out = new ArrayList<>();
+        for (GradeData.Rolled r : d.work()) {
+            WorkStat w = Grading.WORKMANSHIP.get(r.affix());
+            if (w == null) continue;
+            Equipment.Applied ap = Equipment.applied(w, stack);
+            if (ap == null) continue;
+            for (WorkStat.Mod m : w.section(ap.section())) {
+                if (m.base()) m.attribute().ifPresent(attr -> out.add(new BaseScale(attr, m.value(r.roll()), w.name(), m.min(), m.max())));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Rescales the item's own default modifiers (those its item definition gives it, matched by id) for each base line.
+     * The factor applies to the attribute total from this item: new = (default + amount) * factor - default, so
+     * x1.3 on an iron sword's 5 base_attack_damage (+ the player's 1) gives 6 * 1.3 - 1 = 6.8, shown as 7.8.
+     */
+    public static void applyBaseScales(net.neoforged.neoforge.event.ItemAttributeModifierEvent event) {
+        ItemStack stack = event.getItemStack();
+        List<BaseScale> scales = baseScales(stack);
+        if (scales.isEmpty()) return;
+        var defaults = stack.getItem().getDefaultAttributeModifiers(stack);
+        java.util.Set<net.minecraft.resources.ResourceLocation> own = new java.util.HashSet<>();
+        for (var e : defaults.modifiers()) own.add(e.modifier().id());
+        for (BaseScale s : scales) {
+            double dflt = s.attribute().value().getDefaultValue();
+            for (var e : List.copyOf(event.getModifiers())) {
+                if (!e.attribute().equals(s.attribute()) || !own.contains(e.modifier().id())
+                        || e.modifier().operation() != AttributeModifier.Operation.ADD_VALUE) continue;
+                double amount = (dflt + e.modifier().amount()) * s.factor() - dflt;
+                event.replaceModifier(e.attribute(), new AttributeModifier(e.modifier().id(), amount, e.modifier().operation()), e.slot());
+            }
+        }
     }
 
     /** {@link Entry#index()} value marking the sealed inlay's modifiers. */

@@ -3,11 +3,11 @@
   "armor": {
     "modifiers": [
       {
-        "name": "work_temper",
+        "name": "temper",
         "attribute": "minecraft:generic.armor_toughness",
-        "operation": "addition",
-        "min": -0.25,
-        "max": 0.5
+        "operation": "base",
+        "min": 0.75,
+        "max": 1.35
       }
     ]
   }

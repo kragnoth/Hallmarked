@@ -34,7 +34,7 @@ public final class Grading {
     public static final DataStore<Region> REGIONS = new DataStore<>("regions", Region::parse, Region::name, Region::source);
     public static final DataStore<Unique> UNIQUES = new DataStore<>("uniques", Unique::parse, Unique::name, Unique::source);
     /** Workmanship stats: the item's own base stats, rolled min..max like an affix (data: workmanship/*.json). */
-    public static final DataStore<Affix> WORKMANSHIP = new DataStore<>("workmanship", Affix::parse, Affix::name, Affix::source);
+    public static final DataStore<WorkStat> WORKMANSHIP = new DataStore<>("workmanship", WorkStat::parse, WorkStat::name, WorkStat::source);
     /** Charms: lesser/greater virtual enchantment levels (data: charms/*.json). */
     public static final DataStore<CharmDef> CHARMS = new DataStore<>("charms", CharmDef::parse, CharmDef::name, CharmDef::source);
     /** Grade given to uniques (data: grades/unique.json, weights 0 so it never rolls normally). */
@@ -380,8 +380,22 @@ public final class Grading {
         if (!HallmarkedConfig.WORKMANSHIP.get()) return List.of();
         List<GradeData.Rolled> out = new ArrayList<>();
         double k = 1.0 + Math.abs(luck) * HallmarkedConfig.WORKMANSHIP_LUCK.get();
-        for (Affix stat : WORKMANSHIP.all()) {
-            if (stat.weight() <= 0 || Equipment.applied(stat, stack) == null || !stat.fits(stack)) continue;
+        java.util.Set<net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>> own = new java.util.HashSet<>();
+        for (var e : stack.getItem().getDefaultAttributeModifiers(stack).modifiers()) {
+            // only a real base stat counts (iron armor carries a toughness modifier of 0: nothing to scale)
+            if (e.attribute().value().getDefaultValue() + e.modifier().amount() != 0) own.add(e.attribute());
+        }
+        for (WorkStat stat : WORKMANSHIP.all()) {
+            if (stat.weight() <= 0 || !stat.fits(stack)) continue;
+            Equipment.Applied ap = Equipment.applied(stat, stack);
+            if (ap == null) continue;
+            // A stat made only of "base" lines does nothing on an item without those base stats (no toughness on iron
+            // armor): don't roll it, so it can't drag the Workmanship number around.
+            boolean any = false;
+            for (WorkStat.Mod m : stat.section(ap.section())) {
+                if (!m.base() || m.attribute().map(own::contains).orElse(false)) { any = true; break; }
+            }
+            if (!any) continue;
             double u = random.nextDouble();
             u = luck >= 0 ? 1.0 - Math.pow(1.0 - u, k) : Math.pow(u, k);
             out.add(new GradeData.Rolled(stat.name(), (float) (g.workMin() + u * (g.workMax() - g.workMin()))));
@@ -435,6 +449,25 @@ public final class Grading {
             }
         }
         return out;
+    }
+
+    /**
+     * Smith's Scrap from salvaging a piece, on top of its grade's: AC's salvage yield followed workmanship.
+     * Workmanship 1-3: -1 (never below 1 in total), 4-6: 0, 7-9: +1, 10: +2.
+     */
+    public static int workSalvageBonus(@Nullable GradeData d) {
+        if (d == null || d.work().isEmpty() || !HallmarkedConfig.WORKMANSHIP_SALVAGE.get()) return 0;
+        int wm = d.workmanship();
+        return wm <= 3 ? -1 : wm <= 6 ? 0 : wm <= 9 ? 1 : 2;
+    }
+
+    /**
+     * Ashen Altar odds by workmanship (AC: tinkering success followed workmanship): the good outcomes' weights are scaled
+     * by 1 + (wm - 5.5) * WorkmanshipTempering, the flaw's by 1 - that. Neutral (1.0) without workmanship.
+     */
+    public static double temperBias(@Nullable GradeData d) {
+        if (d == null || d.work().isEmpty()) return 0.0;
+        return (d.workmanship() - 5.5) * HallmarkedConfig.WORKMANSHIP_TEMPERING.get();
     }
 
     /** Max-durability multiplier from workmanship: neutral at the middle of the scale, +-WorkmanshipDurability at the ends. */
