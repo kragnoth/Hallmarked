@@ -1,0 +1,9 @@
+{
+  "name": "hallmarked.material.ash_forged",
+  "tool_tiers": [
+    "netherite"
+  ],
+  "armor_materials": [
+    "minecraft:netherite"
+  ]
+}

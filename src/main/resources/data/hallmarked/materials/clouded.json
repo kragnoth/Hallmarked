@@ -1,0 +1,9 @@
+{
+  "name": "hallmarked.material.clouded",
+  "tool_tiers": [
+    "diamond"
+  ],
+  "armor_materials": [
+    "minecraft:diamond"
+  ]
+}

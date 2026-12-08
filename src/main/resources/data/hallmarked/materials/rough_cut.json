@@ -1,0 +1,9 @@
+{
+  "name": "hallmarked.material.rough_cut",
+  "tool_tiers": [
+    "diamond"
+  ],
+  "armor_materials": [
+    "minecraft:diamond"
+  ]
+}

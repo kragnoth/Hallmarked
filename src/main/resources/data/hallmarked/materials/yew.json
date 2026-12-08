@@ -1,0 +1,7 @@
+{
+  "name": "hallmarked.material.yew",
+  "items": [
+    "minecraft:bow",
+    "#c:tools/bow"
+  ]
+}

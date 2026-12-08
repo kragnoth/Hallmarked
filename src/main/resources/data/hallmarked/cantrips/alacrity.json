@@ -1,0 +1,17 @@
+{
+  "name": "hallmarked.cantrip.alacrity",
+  "group": "attack_speed",
+  "attribute": "minecraft:generic.attack_speed",
+  "operation": "multiply_total",
+  "values": [
+    0.02,
+    0.04,
+    0.06,
+    0.1
+  ],
+  "on": [
+    "tool"
+  ],
+  "weight": 8,
+  "for": "weapon"
+}

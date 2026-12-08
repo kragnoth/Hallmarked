@@ -20,6 +20,9 @@ It was built for the **Gearwright's Hollow** modpack.
   where it was found and which chest it came from tip the roll inside it. Fine work salvages for more scrap and fares
   better at the Ashen Altar. Better grades can carry **lesser** and
   **greater charms**: +1 / +2 levels of an enchantment that suits the piece. See [docs/WORKMANSHIP.md](docs/WORKMANSHIP.md).
+- **Cantrips and materials:** better grades roll wielder cantrips (Minor / Major / Epic / Legendary; the strongest of
+  each kind across your gear counts), and gear gets a cosmetic material and workmanship word in its name (*Flawless Teak
+  Bow*, *Drowned Wrought Iron Sword*). Same doc.
 - **Inlays:** add known, fixed stats at the smithing table with a Smith's Stamp and a common material. Quartz gives
   +1 Sharpness, Lapis gives +1 Fortune and Looting, Copper gives +1 Unbreaking, and so on. The number of slots
   depends on the grade, with Common gear as the canvas. A rare **Gearwright's Seal** (made with a Nether Star or a

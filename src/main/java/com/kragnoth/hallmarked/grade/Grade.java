@@ -37,6 +37,9 @@ import net.minecraft.util.GsonHelper;
  * @param charmLesser chance per charm slot of a lesser charm (+1 virtual enchantment level)
  * @param charmGreater chance per charm slot of a greater charm (+2), checked first
  * @param charmMax    charm slots: how many charms this grade can carry
+ * @param cantripSlots   how many wielder cantrips this grade can carry
+ * @param cantripChance  per slot, chance of a Minor, Major, Epic, Legendary cantrip (checked Legendary first)
+ * @param cantripMinLuck per tier, the luck a roll needs before that tier can appear (Epic/Legendary: hoards and vaults)
  */
 public record Grade(String name, ChatFormatting color, int rank, int minAffixes, int maxAffixes,
                     int maxPrefixes, int maxSuffixes, int flaws, float rollMin, float rollMax,
@@ -44,7 +47,8 @@ public record Grade(String name, ChatFormatting color, int rank, int minAffixes,
                     int inlaySlots, @org.jetbrains.annotations.Nullable net.minecraft.network.chat.TextColor inlayTint,
                     @org.jetbrains.annotations.Nullable Announce announce, boolean beam, boolean champion,
                     int salvage, boolean appraise, double durability, int sell,
-                    float workMin, float workMax, double charmLesser, double charmGreater, int charmMax, JsonObject source) {
+                    float workMin, float workMax, double charmLesser, double charmGreater, int charmMax,
+                    int cantripSlots, double[] cantripChance, double[] cantripMinLuck, JsonObject source) {
 
     /**
      * Fanfare when a player's roll lands on this grade: {@code {"sound": "...", "pitch": 1.4, "scope": "player"|"server"}}.
@@ -63,13 +67,14 @@ public record Grade(String name, ChatFormatting color, int rank, int minAffixes,
     public static Grade parse(ResourceLocation id, JsonObject json) {
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".grade." + id.getPath());
         Strict.warnUnknownKeys(id, json, java.util.Set.of("name", "color", "rank", "affixes", "max_prefixes", "max_suffixes",
-                "flaws", "roll", "titled", "hidden", "luck_scaling", "weights", "inlay_slots", "inlay_tint", "announce", "beam", "champion", "salvage", "appraise", "durability", "sell", "workmanship", "charms", "enabled"), "Grade");
+                "flaws", "roll", "titled", "hidden", "luck_scaling", "weights", "inlay_slots", "inlay_tint", "announce", "beam", "champion", "salvage", "appraise", "durability", "sell", "workmanship", "charms", "cantrips", "enabled"), "Grade");
         ChatFormatting color = Strict.color(GsonHelper.getAsString(json, "color", "white"));
         JsonObject affixes = GsonHelper.getAsJsonObject(json, "affixes", new JsonObject());
         JsonObject roll = GsonHelper.getAsJsonObject(json, "roll", new JsonObject());
         JsonObject w = GsonHelper.getAsJsonObject(json, "weights", new JsonObject());
         JsonObject work = GsonHelper.getAsJsonObject(json, "workmanship", new JsonObject());
         JsonObject charms = GsonHelper.getAsJsonObject(json, "charms", new JsonObject());
+        JsonObject cantrips = GsonHelper.getAsJsonObject(json, "cantrips", new JsonObject());
         Map<String, Double> weights = new HashMap<>();
         for (var e : w.entrySet()) weights.put(e.getKey(), Math.min(1.0e6, Math.max(0.0, e.getValue().getAsDouble())));
 
@@ -92,7 +97,23 @@ public record Grade(String name, ChatFormatting color, int rank, int minAffixes,
                 Math.max(0, Math.min(64, GsonHelper.getAsInt(json, "sell", 0))),
                 clamp01(GsonHelper.getAsFloat(work, "min", 0.2f)), clamp01(GsonHelper.getAsFloat(work, "max", 0.8f)),
                 clamp01(GsonHelper.getAsDouble(charms, "lesser", 0.0)), clamp01(GsonHelper.getAsDouble(charms, "greater", 0.0)),
-                Math.max(0, Math.min(4, GsonHelper.getAsInt(charms, "max", 1))), source);
+                Math.max(0, Math.min(4, GsonHelper.getAsInt(charms, "max", 1))),
+                Math.max(0, Math.min(4, GsonHelper.getAsInt(cantrips, "slots", 0))), tierChances(cantrips), tierMinLuck(cantrips), source);
+    }
+
+    private static final String[] TIERS = {"minor", "major", "epic", "legendary"};
+
+    private static double[] tierChances(JsonObject c) {
+        double[] out = new double[4];
+        for (int i = 0; i < 4; i++) out[i] = clamp01(GsonHelper.getAsDouble(c, TIERS[i], 0.0));
+        return out;
+    }
+
+    private static double[] tierMinLuck(JsonObject c) {
+        JsonObject m = GsonHelper.getAsJsonObject(c, "min_luck", new JsonObject());
+        double[] out = new double[4];
+        for (int i = 0; i < 4; i++) out[i] = GsonHelper.getAsDouble(m, TIERS[i], -1000.0);
+        return out;
     }
 
     private static float clamp01(float v) {

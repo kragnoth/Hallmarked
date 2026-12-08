@@ -50,6 +50,8 @@ public final class CommonEvents {
         event.addListener(Grading.FUSIONS.loader());
         event.addListener(Grading.WORKMANSHIP.loader());
         event.addListener(Grading.CHARMS.loader());
+        event.addListener(Grading.CANTRIPS.loader());
+        event.addListener(Grading.MATERIALS.loader());
         event.addListener(com.kragnoth.hallmarked.inlay.Inlays.STORE.loader());
         event.addListener(Grading.UNIQUES.loader());
         event.addListener(com.kragnoth.hallmarked.quality.Conversion.STORE.loader());
@@ -126,6 +128,7 @@ public final class CommonEvents {
         scanInventory(player);
         if (Hallmarked.curiosLoaded()) syncBaubles(player);
         com.kragnoth.hallmarked.sets.Sets.syncBonuses(player);
+        com.kragnoth.hallmarked.grade.Cantrips.sync(player);
         if (player.isAlive()) player.getPersistentData().putFloat(HEALTH_KEY, player.getHealth());
     }
 
@@ -140,6 +143,7 @@ public final class CommonEvents {
         boolean clamped = player.getHealth() >= capBefore - 0.01F; // loaded health was cut down to the bauble-less max
         if (Hallmarked.curiosLoaded()) syncBaubles(player);
         com.kragnoth.hallmarked.sets.Sets.syncBonuses(player);
+        com.kragnoth.hallmarked.grade.Cantrips.sync(player);
         var data = player.getPersistentData();
         if (clamped && data.contains(HEALTH_KEY) && player.isAlive()) {
             float saved = data.getFloat(HEALTH_KEY);

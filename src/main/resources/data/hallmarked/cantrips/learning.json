@@ -1,0 +1,22 @@
+{
+  "name": "hallmarked.cantrip.learning",
+  "group": "experience",
+  "attribute": "apothic_attributes:experience_gained",
+  "operation": "addition",
+  "values": [
+    0.05,
+    0.1,
+    0.15,
+    0.25
+  ],
+  "on": [
+    "tool",
+    "bow",
+    "armor",
+    "bauble"
+  ],
+  "weight": 6,
+  "requires_mods": [
+    "apothic_attributes"
+  ]
+}

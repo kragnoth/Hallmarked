@@ -1,0 +1,9 @@
+{
+  "name": "hallmarked.material.barrow",
+  "tables": [
+    "minecraft:chests/ancient_city*",
+    "minecraft:chests/trial_chambers/*"
+  ],
+  "priority": 10,
+  "chance": 0.6
+}

@@ -1,0 +1,17 @@
+{
+  "name": "hallmarked.cantrip.marksmanship",
+  "group": "projectile_damage",
+  "attribute": "hallmarked:projectile_damage",
+  "operation": "multiply_total",
+  "values": [
+    0.03,
+    0.06,
+    0.09,
+    0.14
+  ],
+  "on": [
+    "bow",
+    "bauble"
+  ],
+  "weight": 10
+}

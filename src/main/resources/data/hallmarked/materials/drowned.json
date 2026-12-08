@@ -1,0 +1,10 @@
+{
+  "name": "hallmarked.material.drowned",
+  "tables": [
+    "minecraft:chests/shipwreck_*",
+    "minecraft:chests/underwater_ruin_*",
+    "minecraft:chests/buried_treasure"
+  ],
+  "priority": 10,
+  "chance": 0.7
+}

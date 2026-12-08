@@ -37,6 +37,10 @@ public final class Grading {
     public static final DataStore<WorkStat> WORKMANSHIP = new DataStore<>("workmanship", WorkStat::parse, WorkStat::name, WorkStat::source);
     /** Charms: lesser/greater virtual enchantment levels (data: charms/*.json). */
     public static final DataStore<CharmDef> CHARMS = new DataStore<>("charms", CharmDef::parse, CharmDef::name, CharmDef::source);
+    /** Wielder cantrips, Minor..Legendary (data: cantrips/*.json). */
+    public static final DataStore<CantripDef> CANTRIPS = new DataStore<>("cantrips", CantripDef::parse, CantripDef::name, CantripDef::source);
+    /** Cosmetic materials: a word in the name (data: materials/*.json). Server-side; the name carries it to clients. */
+    public static final DataStore<MaterialDef> MATERIALS = new DataStore<>("materials", MaterialDef::parse, MaterialDef::name, MaterialDef::source);
     /** Grade given to uniques (data: grades/unique.json, weights 0 so it never rolls normally). */
     public static final String UNIQUE_GRADE = "hallmarked.grade.unique";
 
@@ -253,7 +257,7 @@ public final class Grading {
             if (tier != null) rollBonus = tier.rollBonus();
         }
         GradeData rolled = unique != null ? new GradeData(g.name(), List.of(), "", "")
-                : capRolls(boostRolls(rollData(stack, g, random, effectiveLuck(stack, source, luck, ctx), ctx.level()), rollBonus), rollCap);
+                : capRolls(boostRolls(rollData(stack, g, random, effectiveLuck(stack, source, luck, ctx), ctx), rollBonus), rollCap);
         ItemGradedEvent event = NeoForge.EVENT_BUS.post(new ItemGradedEvent(stack.copy(), source, ctx.player(), ctx.level(), rolled));
         GradeData result = event.getResult() != null ? event.getResult() : rolled; // never leave an item ungraded (would re-roll forever)
         stack.set(HMRegistries.GRADE.get(), result);
@@ -358,15 +362,81 @@ public final class Grading {
 
     /** Rolls affixes and title words for a given grade without stamping anything. */
     public static GradeData rollData(ItemStack stack, Grade g, RandomSource random) {
-        return rollData(stack, g, random, 0.0, null);
+        return rollData(stack, g, random, 0.0, Context.NONE);
     }
 
-    /** As above, with the workmanship skewed by {@code luck} and charms checked against the level's registries. */
-    public static GradeData rollData(ItemStack stack, Grade g, RandomSource random, double luck, @Nullable Level level) {
+    /** As above, with workmanship and cantrip tiers skewed by {@code luck}, and material by where the roll happens. */
+    public static GradeData rollData(ItemStack stack, Grade g, RandomSource random, double luck, Context ctx) {
         List<GradeData.Rolled> affixes = rollAffixes(stack, g, random);
         String a = g.titled() ? TitleWords.randomFirst(random) : "";
         String b = g.titled() ? TitleWords.randomSecond(random) : "";
-        return new GradeData(g.name(), affixes, a, b, rollWork(stack, g, random, luck), rollCharms(stack, g, random, level));
+        // keep an existing material (re-rolls at the Ashen Altar, gambling): a piece doesn't change what it's made of
+        GradeData old = dataOf(stack);
+        String material = old != null && !old.material().isEmpty() ? old.material() : rollMaterial(stack, random, ctx);
+        return new GradeData(g.name(), affixes, a, b, rollWork(stack, g, random, luck), rollCharms(stack, g, random, ctx.level()),
+                rollCantrips(stack, g, random, luck), material);
+    }
+
+    /**
+     * Wielder cantrips by grade: per slot, Legendary, Epic, Major then Minor are checked in turn (a tier is skipped while
+     * luck is below its {@code min_luck}); one cantrip per group on an item, picked by weight among those that fit it.
+     */
+    public static List<GradeData.Charm> rollCantrips(ItemStack stack, Grade g, RandomSource random, double luck) {
+        if (g.cantripSlots() <= 0 || !HallmarkedConfig.CANTRIPS.get()) return List.of();
+        List<GradeData.Charm> out = new ArrayList<>();
+        Set<String> groups = new HashSet<>();
+        for (int slot = 0; slot < g.cantripSlots(); slot++) {
+            double p = random.nextDouble();
+            int tier = 0;
+            for (int t = 3; t >= 0; t--) {
+                if (luck < g.cantripMinLuck()[t]) continue;
+                if (p < g.cantripChance()[t]) { tier = t + 1; break; }
+                p -= g.cantripChance()[t];
+            }
+            if (tier == 0) continue;
+            List<CantripDef> pool = new ArrayList<>();
+            long total = 0;
+            for (CantripDef c : CANTRIPS.all()) {
+                if (c.weight() <= 0 || groups.contains(c.group()) || !c.fits(stack) || Equipment.applied(c, stack) == null) continue;
+                pool.add(c);
+                total += c.weight();
+            }
+            if (total <= 0) break;
+            long pick = (long) (random.nextDouble() * total);
+            for (CantripDef c : pool) {
+                pick -= c.weight();
+                if (pick < 0) {
+                    out.add(new GradeData.Charm(c.name(), tier));
+                    groups.add(c.group());
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** A cosmetic material for the name ("" for none): see {@link MaterialDef}. */
+    public static String rollMaterial(ItemStack stack, RandomSource random, Context ctx) {
+        if (!HallmarkedConfig.MATERIALS.get()) return "";
+        List<MaterialDef> fit = new ArrayList<>();
+        for (MaterialDef m : MATERIALS.all()) {
+            if (m.weight() > 0 && m.fitsBase(stack) && m.fitsPlace(ctx.table(), ctx.level())) fit.add(m);
+        }
+        java.util.TreeSet<Integer> prios = new java.util.TreeSet<>(java.util.Comparator.reverseOrder());
+        for (MaterialDef m : fit) prios.add(m.priority());
+        for (int prio : prios) {
+            List<MaterialDef> tier = new ArrayList<>();
+            long total = 0;
+            double chance = 0;
+            for (MaterialDef m : fit) if (m.priority() == prio) { tier.add(m); total += m.weight(); chance = Math.max(chance, m.chance()); }
+            if (total <= 0 || random.nextDouble() >= chance) continue;
+            long pick = (long) (random.nextDouble() * total);
+            for (MaterialDef m : tier) {
+                pick -= m.weight();
+                if (pick < 0) return m.name();
+            }
+        }
+        return "";
     }
 
     // ---- Workmanship and charms (Asheron's Call-style mutation and cantrips) ------------------
@@ -542,7 +612,7 @@ public final class Grading {
         if (g == null) return tintedName(stack, findGrade("common"));
 
         if (isUnappraised(stack)) {
-            return Component.translatable("hallmarked.name.unappraised", baseName(stack)).withStyle(g.color());
+            return Component.translatable("hallmarked.name.unappraised", madeName(stack, d, false)).withStyle(g.color());
         }
         Unique unique = uniqueOf(stack);
         if (unique != null) return Component.translatable(unique.name()).withStyle(g.color());
@@ -583,9 +653,16 @@ public final class Grading {
             if (prefix == null && (type == Affix.Type.PREFIX || type.drawback())) prefix = key;
             else if (suffix == null && type == Affix.Type.SUFFIX) suffix = key;
         }
-        if (prefix == null && suffix == null) return tintedName(stack, g);
+        if (prefix == null && suffix == null) {
+            Component tinted = tintedName(stack, g);
+            if (tinted != null) return tinted;
+            // Plain work: "[Workmanship word] [Material] Item" - Flawless Teak Bow, Crude Hammered Iron Sword. Unstyled, so
+            // the item's rarity colour still shows; nothing to add -> leave the vanilla name alone.
+            if (d.material().isEmpty() && workWord(d.workmanship()) == null) return null;
+            return madeName(stack, d, true);
+        }
 
-        MutableComponent name = baseName(stack).copy();
+        MutableComponent name = madeName(stack, d, false).copy();
         if (prefix != null) name = Component.translatable("hallmarked.name.prefixed", Component.translatable(prefix), name);
         if (suffix != null) name = Component.translatable("hallmarked.name.suffixed", name, Component.translatable(suffix));
         return name.withStyle(g.color());
@@ -596,8 +673,29 @@ public final class Grading {
     private static Component tintedName(ItemStack stack, @Nullable Grade g) {
         if (g == null || g.inlayTint() == null) return null;
         if (stack.getOrDefault(HMRegistries.INLAYS.get(), List.of()).isEmpty() && !stack.has(HMRegistries.SEALED_INLAY.get())) return null;
-        return Component.translatable("hallmarked.name.tinted", baseName(stack))
+        return Component.translatable("hallmarked.name.tinted", madeName(stack, dataOf(stack), true))
                 .withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(g.inlayTint()));
+    }
+
+    /**
+     * The base item dressed with its cosmetic material and, if {@code withWork}, its workmanship word (only at the ends of
+     * the scale: Botched / Crude ... Fine / Flawless / Incomparable / Priceless). Returns {@link #baseName} itself when
+     * there is nothing to add.
+     */
+    public static Component madeName(ItemStack stack, @Nullable GradeData d, boolean withWork) {
+        Component base = baseName(stack);
+        if (d == null) return base;
+        Component out = base;
+        if (!d.material().isEmpty()) out = Component.translatable("hallmarked.name.made", Component.translatable(d.material()), out);
+        String word = withWork ? workWord(d.workmanship()) : null;
+        if (word != null) out = Component.translatable("hallmarked.name.made", Component.translatable(word), out);
+        return out;
+    }
+
+    /** Name adjective for a workmanship level, or null in the unremarkable middle (3-6). */
+    @Nullable
+    public static String workWord(int wm) {
+        return wm <= 0 || (wm >= 3 && wm <= 6) ? null : "hallmarked.workmanship.adj." + wm;
     }
 
     /** Keeps ITEM_NAME in step with the grade and the current base item (e.g. after a netherite upgrade). */

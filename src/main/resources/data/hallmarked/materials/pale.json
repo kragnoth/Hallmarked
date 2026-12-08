@@ -1,0 +1,8 @@
+{
+  "name": "hallmarked.material.pale",
+  "dimensions": [
+    "minecraft:the_end"
+  ],
+  "priority": 10,
+  "chance": 0.6
+}

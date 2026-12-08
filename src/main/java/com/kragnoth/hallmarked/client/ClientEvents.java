@@ -159,7 +159,7 @@ public final class ClientEvents {
             // Titled items show their base item under the title, Diablo-style.
             if (grade != null && (grade.titled() || Grading.uniqueOf(stack) != null || com.kragnoth.hallmarked.sets.Sets.defOf(stack) != null)
                     && !Grading.isUnappraised(stack) && !tip.isEmpty()) {
-                tip.add(1, Grading.baseName(stack).copy().withStyle(ChatFormatting.GRAY));
+                tip.add(1, Grading.madeName(stack, Grading.dataOf(stack), true).copy().withStyle(ChatFormatting.GRAY));
             }
 
             // Insert above the advanced-tooltip footer (durability / id / component count) if present.
@@ -230,11 +230,13 @@ public final class ClientEvents {
             if (d == null) return;
             int work = d.workmanship();
             boolean charms = !d.charms().isEmpty() && !Grading.isUnappraised(stack);
-            if (work == 0 && !charms) return;
+            boolean cantrips = !d.cantrips().isEmpty() && !Grading.isUnappraised(stack);
+            if (work == 0 && !charms && !cantrips) return;
             if (full) block.add(Component.empty());
             if (work > 0) {
                 ChatFormatting c = work >= 9 ? ChatFormatting.GOLD : work >= 7 ? ChatFormatting.YELLOW : work <= 3 ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY;
-                block.add(Component.translatable("tooltip.hallmarked.workmanship", Component.literal(String.valueOf(work)).withStyle(c))
+                block.add(Component.translatable("tooltip.hallmarked.workmanship",
+                        Component.translatable("hallmarked.workmanship." + work).withStyle(c), Component.literal(String.valueOf(work)).withStyle(c))
                         .withStyle(ChatFormatting.GRAY));
                 if (full) {
                     for (Marks.BaseScale bs : Marks.baseScales(stack)) {   // the item's own base stats, rescaled
@@ -250,6 +252,7 @@ public final class ClientEvents {
                     addLines(block, entries, Marks.Origin.WORK, advanced, List.of());
                 }
             }
+            if (cantrips) cantripLines(block, d, full, advanced);
             if (!charms) return;
             if (!full) {
                 MutableComponent line = Component.translatable("tooltip.hallmarked.charms").withStyle(CHARM);
@@ -270,6 +273,41 @@ public final class ClientEvents {
                 if (def == null) continue;
                 block.add(Component.literal(" ").append(Component.translatable(c.greater() ? "tooltip.hallmarked.charm.greater" : "tooltip.hallmarked.charm.lesser",
                         enchantmentName(def.enchantment()), def.levelFor(c.level()))).withStyle(c.greater() ? CHARM_GREATER : CHARM));
+            }
+        }
+
+        /** Minor dark green, Major green, Epic light purple, Legendary gold. */
+        private static final ChatFormatting[] CANTRIP = {ChatFormatting.DARK_GREEN, ChatFormatting.GREEN, ChatFormatting.LIGHT_PURPLE, ChatFormatting.GOLD};
+
+        private static void cantripLines(List<Component> block, com.kragnoth.hallmarked.grade.GradeData d, boolean full, boolean advanced) {
+            if (!full) {
+                MutableComponent line = Component.translatable("tooltip.hallmarked.cantrips").withStyle(ChatFormatting.GRAY);
+                line.append(Component.literal(": ").withStyle(ChatFormatting.DARK_GRAY));
+                boolean first = true;
+                for (var c : d.cantrips()) {
+                    var def = Grading.CANTRIPS.get(c.charm());
+                    if (def == null) continue;
+                    if (!first) line.append(Component.literal(", ").withStyle(ChatFormatting.DARK_GRAY));
+                    first = false;
+                    line.append(Component.translatable("hallmarked.cantrip.named", Component.translatable("hallmarked.cantrip.tier." + c.level()),
+                            Component.translatable(def.name())).withStyle(CANTRIP[Math.max(1, Math.min(4, c.level())) - 1]));
+                }
+                block.add(line);
+                return;
+            }
+            block.add(Component.translatable("tooltip.hallmarked.cantrips.heading").withStyle(ChatFormatting.GRAY));
+            for (var c : d.cantrips()) {
+                var def = Grading.CANTRIPS.get(c.charm());
+                if (def == null) continue;
+                var attr = def.attribute();
+                if (attr.isEmpty()) continue;
+                var mod = new AttributeModifier(com.kragnoth.hallmarked.Hallmarked.id("preview"), def.value(c.level()), def.operation());
+                MutableComponent line = Component.literal(" ").append(Component.translatable("hallmarked.cantrip.named",
+                        Component.translatable("hallmarked.cantrip.tier." + c.level()), Component.translatable(def.name())))
+                        .append(Component.literal(": ")).append(attr.get().value().toComponent(mod, TooltipFlag.NORMAL))
+                        .withStyle(CANTRIP[Math.max(1, Math.min(4, c.level())) - 1]);
+                if (advanced) line.append(Component.literal("  (" + def.group() + ")").withStyle(ChatFormatting.DARK_GRAY));
+                block.add(line);
             }
         }
 

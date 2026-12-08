@@ -1,0 +1,10 @@
+{
+  "name": "hallmarked.material.brilliant",
+  "tool_tiers": [
+    "diamond"
+  ],
+  "armor_materials": [
+    "minecraft:diamond"
+  ],
+  "weight": 4
+}

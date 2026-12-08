@@ -15,9 +15,12 @@ import net.minecraft.network.codec.StreamCodec;
  * <p>{@code work}: the item's workmanship - one 0..1 roll per workmanship stat (its own base damage, speed, armor...),
  * set with the grade and inside the grade's band. {@code charms}: lesser/greater charms (virtual enchantment levels).
  * Both are optional on disk, so gear graded before 1.21 simply has neither.
+ *
+ * <p>{@code cantrips}: wielder cantrips (name, tier 1 Minor .. 4 Legendary), active while the piece is held or worn.
+ * {@code material}: a cosmetic material's translation key ("Teak", "Wrought") shown in the name only (1.23).
  */
 public record GradeData(String grade, List<Rolled> affixes, String titleFirst, String titleSecond,
-                        List<Rolled> work, List<Charm> charms) {
+                        List<Rolled> work, List<Charm> charms, List<Charm> cantrips, String material) {
 
     public record Rolled(String affix, float roll) {
         public static final Codec<Rolled> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -52,40 +55,57 @@ public record GradeData(String grade, List<Rolled> affixes, String titleFirst, S
             Codec.STRING.optionalFieldOf("title_first", "").forGetter(GradeData::titleFirst),
             Codec.STRING.optionalFieldOf("title_second", "").forGetter(GradeData::titleSecond),
             Rolled.CODEC.listOf().optionalFieldOf("work", List.of()).forGetter(GradeData::work),
-            Charm.CODEC.listOf().optionalFieldOf("charms", List.of()).forGetter(GradeData::charms)
+            Charm.CODEC.listOf().optionalFieldOf("charms", List.of()).forGetter(GradeData::charms),
+            Charm.CODEC.listOf().optionalFieldOf("cantrips", List.of()).forGetter(GradeData::cantrips),
+            Codec.STRING.optionalFieldOf("material", "").forGetter(GradeData::material)
     ).apply(i, GradeData::new));
 
-    public static final StreamCodec<ByteBuf, GradeData> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8, GradeData::grade,
-            Rolled.STREAM_CODEC.apply(ByteBufCodecs.list()), GradeData::affixes,
-            ByteBufCodecs.STRING_UTF8, GradeData::titleFirst,
-            ByteBufCodecs.STRING_UTF8, GradeData::titleSecond,
-            Rolled.STREAM_CODEC.apply(ByteBufCodecs.list()), GradeData::work,
-            Charm.STREAM_CODEC.apply(ByteBufCodecs.list()), GradeData::charms,
-            GradeData::new);
+    private static final StreamCodec<ByteBuf, List<Rolled>> ROLLS = Rolled.STREAM_CODEC.apply(ByteBufCodecs.list());
+    private static final StreamCodec<ByteBuf, List<Charm>> CHARMS = Charm.STREAM_CODEC.apply(ByteBufCodecs.list());
+    /** Eight fields: past StreamCodec.composite's six, so by hand. */
+    public static final StreamCodec<ByteBuf, GradeData> STREAM_CODEC = StreamCodec.of(
+            (buf, d) -> {
+                ByteBufCodecs.STRING_UTF8.encode(buf, d.grade()); ROLLS.encode(buf, d.affixes());
+                ByteBufCodecs.STRING_UTF8.encode(buf, d.titleFirst()); ByteBufCodecs.STRING_UTF8.encode(buf, d.titleSecond());
+                ROLLS.encode(buf, d.work()); CHARMS.encode(buf, d.charms()); CHARMS.encode(buf, d.cantrips());
+                ByteBufCodecs.STRING_UTF8.encode(buf, d.material());
+            },
+            buf -> new GradeData(ByteBufCodecs.STRING_UTF8.decode(buf), ROLLS.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf), ROLLS.decode(buf), CHARMS.decode(buf), CHARMS.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf)));
 
     public GradeData {
         affixes = List.copyOf(affixes);
         work = List.copyOf(work);
         charms = List.copyOf(charms);
+        cantrips = List.copyOf(cantrips);
+        material = material == null ? "" : material;
     }
 
-    /** A grade with no workmanship or charms (sets, uniques, forced grades). */
+    /** A grade with no workmanship, charms, cantrips or material (sets, uniques, forced grades). */
     public GradeData(String grade, List<Rolled> affixes, String titleFirst, String titleSecond) {
-        this(grade, affixes, titleFirst, titleSecond, List.of(), List.of());
+        this(grade, affixes, titleFirst, titleSecond, List.of(), List.of(), List.of(), "");
     }
 
-    /** Same item with a different affix list: keeps title, workmanship and charms. */
+    /** Same item with a different affix list: keeps title, workmanship, charms, cantrips and material. */
     public GradeData withAffixes(List<Rolled> list) {
-        return new GradeData(grade, list, titleFirst, titleSecond, work, charms);
+        return new GradeData(grade, list, titleFirst, titleSecond, work, charms, cantrips, material);
     }
 
     public GradeData withWork(List<Rolled> list) {
-        return new GradeData(grade, affixes, titleFirst, titleSecond, list, charms);
+        return new GradeData(grade, affixes, titleFirst, titleSecond, list, charms, cantrips, material);
     }
 
     public GradeData withCharms(List<Charm> list) {
-        return new GradeData(grade, affixes, titleFirst, titleSecond, work, list);
+        return new GradeData(grade, affixes, titleFirst, titleSecond, work, list, cantrips, material);
+    }
+
+    public GradeData withCantrips(List<Charm> list) {
+        return new GradeData(grade, affixes, titleFirst, titleSecond, work, charms, list, material);
+    }
+
+    public GradeData withMaterial(String m) {
+        return new GradeData(grade, affixes, titleFirst, titleSecond, work, charms, cantrips, m);
     }
 
     public boolean titled() {

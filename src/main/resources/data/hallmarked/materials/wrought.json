@@ -1,0 +1,9 @@
+{
+  "name": "hallmarked.material.wrought",
+  "tool_tiers": [
+    "iron"
+  ],
+  "armor_materials": [
+    "minecraft:iron"
+  ]
+}

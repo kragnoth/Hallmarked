@@ -22,6 +22,8 @@ public final class HallmarkedConfig {
     public static final ModConfigSpec.DoubleValue WORKMANSHIP_DURABILITY;
     public static final ModConfigSpec.BooleanValue CHARMS;
     public static final ModConfigSpec.BooleanValue WORKMANSHIP_SALVAGE;
+    public static final ModConfigSpec.BooleanValue CANTRIPS;
+    public static final ModConfigSpec.BooleanValue MATERIALS;
     public static final ModConfigSpec.DoubleValue WORKMANSHIP_TEMPERING;
     public static final ModConfigSpec.BooleanValue PROCS;
     public static final ModConfigSpec.BooleanValue MOB_PROCS;
@@ -94,6 +96,15 @@ public final class HallmarkedConfig {
                 .comment("If true, workmanship changes the Smith's Scrap a grindstone gives: Workmanship 1-3 -1 (at least 1),",
                         "4-6 +0, 7-9 +1, 10 +2. Fine work is worth breaking down; poor work is fodder.")
                 .define("WorkmanshipSalvage", true);
+        CANTRIPS = b
+                .comment("If true, better grades can roll wielder cantrips (Minor, Major, Epic, Legendary): a buff to the player",
+                        "while the piece is held or worn. Only the strongest cantrip per group counts across all your gear.",
+                        "Data: data/<namespace>/cantrips/*.json; chances per grade under \"cantrips\".")
+                .define("Cantrips", true);
+        MATERIALS = b
+                .comment("If true, graded gear gets a cosmetic material in its name (Teak Bow, Wrought Iron Sword, Drowned ...).",
+                        "Name only: no stats. Data: data/<namespace>/materials/*.json.")
+                .define("Materials", true);
         WORKMANSHIP_TEMPERING = b
                 .comment("How much workmanship tips the Ashen Altar: Ascend/Forbidden weights x (1 + (Workmanship - 5.5) * this),",
                         "the flaw's x (1 - ...). 0.08: Workmanship 10 = good x1.36 / flaw x0.64; Workmanship 1 the reverse.")

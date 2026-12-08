@@ -1,0 +1,10 @@
+{
+  "name": "hallmarked.material.bog_oak",
+  "items": [
+    "minecraft:bow",
+    "minecraft:crossbow",
+    "#c:tools/bow",
+    "#c:tools/crossbow"
+  ],
+  "weight": 4
+}

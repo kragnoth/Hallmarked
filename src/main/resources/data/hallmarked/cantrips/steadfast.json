@@ -1,0 +1,18 @@
+{
+  "name": "hallmarked.cantrip.steadfast",
+  "group": "knockback_resistance",
+  "attribute": "minecraft:generic.knockback_resistance",
+  "operation": "addition",
+  "values": [
+    0.05,
+    0.1,
+    0.15,
+    0.25
+  ],
+  "on": [
+    "chestplate",
+    "leggings",
+    "shield"
+  ],
+  "weight": 6
+}

@@ -1,0 +1,9 @@
+{
+  "name": "hallmarked.material.cold_forged",
+  "tool_tiers": [
+    "iron"
+  ],
+  "armor_materials": [
+    "minecraft:iron"
+  ]
+}

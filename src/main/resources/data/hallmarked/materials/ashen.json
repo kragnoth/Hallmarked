@@ -1,0 +1,8 @@
+{
+  "name": "hallmarked.material.ashen",
+  "dimensions": [
+    "minecraft:the_nether"
+  ],
+  "priority": 10,
+  "chance": 0.5
+}

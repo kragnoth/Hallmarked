@@ -1,0 +1,9 @@
+{
+  "name": "hallmarked.material.hammered",
+  "tool_tiers": [
+    "iron"
+  ],
+  "armor_materials": [
+    "minecraft:iron"
+  ]
+}

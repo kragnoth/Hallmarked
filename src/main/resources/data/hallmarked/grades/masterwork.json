@@ -42,5 +42,10 @@
     "lesser": 0.3,
     "greater": 0.05,
     "max": 1
+  },
+  "cantrips": {
+    "slots": 1,
+    "minor": 0.35,
+    "major": 0.12
   }
 }

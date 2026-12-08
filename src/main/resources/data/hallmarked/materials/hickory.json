@@ -1,0 +1,9 @@
+{
+  "name": "hallmarked.material.hickory",
+  "items": [
+    "minecraft:bow",
+    "minecraft:crossbow",
+    "#c:tools/bow",
+    "#c:tools/crossbow"
+  ]
+}

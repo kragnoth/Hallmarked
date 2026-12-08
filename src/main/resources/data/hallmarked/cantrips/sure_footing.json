@@ -1,0 +1,16 @@
+{
+  "name": "hallmarked.cantrip.sure_footing",
+  "group": "safe_fall",
+  "attribute": "minecraft:generic.safe_fall_distance",
+  "operation": "addition",
+  "values": [
+    1,
+    2,
+    3,
+    5
+  ],
+  "on": [
+    "boots"
+  ],
+  "weight": 6
+}

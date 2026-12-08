@@ -1,0 +1,17 @@
+{
+  "name": "hallmarked.cantrip.long_arm",
+  "group": "block_reach",
+  "attribute": "minecraft:player.block_interaction_range",
+  "operation": "addition",
+  "values": [
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "on": [
+    "tool"
+  ],
+  "weight": 5,
+  "for": "digger"
+}

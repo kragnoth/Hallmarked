@@ -1,0 +1,17 @@
+{
+  "name": "hallmarked.cantrip.fleetness",
+  "group": "movement_speed",
+  "attribute": "minecraft:generic.movement_speed",
+  "operation": "multiply_total",
+  "values": [
+    0.02,
+    0.04,
+    0.06,
+    0.09
+  ],
+  "on": [
+    "boots",
+    "bauble"
+  ],
+  "weight": 8
+}

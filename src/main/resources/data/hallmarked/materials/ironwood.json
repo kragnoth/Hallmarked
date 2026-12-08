@@ -1,0 +1,7 @@
+{
+  "name": "hallmarked.material.ironwood",
+  "items": [
+    "minecraft:crossbow",
+    "#c:tools/crossbow"
+  ]
+}

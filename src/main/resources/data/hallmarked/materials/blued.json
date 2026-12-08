@@ -1,0 +1,10 @@
+{
+  "name": "hallmarked.material.blued",
+  "tool_tiers": [
+    "iron"
+  ],
+  "armor_materials": [
+    "minecraft:iron"
+  ],
+  "weight": 5
+}

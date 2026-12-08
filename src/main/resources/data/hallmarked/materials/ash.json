@@ -1,0 +1,9 @@
+{
+  "name": "hallmarked.material.ash",
+  "items": [
+    "minecraft:bow",
+    "minecraft:crossbow",
+    "#c:tools/bow",
+    "#c:tools/crossbow"
+  ]
+}

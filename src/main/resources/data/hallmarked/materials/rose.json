@@ -1,0 +1,9 @@
+{
+  "name": "hallmarked.material.rose",
+  "tool_tiers": [
+    "gold"
+  ],
+  "armor_materials": [
+    "minecraft:gold"
+  ]
+}

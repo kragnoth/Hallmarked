@@ -1,0 +1,17 @@
+{
+  "name": "hallmarked.cantrip.warding",
+  "group": "damage_resistance",
+  "attribute": "hallmarked:damage_resistance",
+  "operation": "multiply_total",
+  "values": [
+    0.01,
+    0.02,
+    0.03,
+    0.05
+  ],
+  "on": [
+    "armor",
+    "shield"
+  ],
+  "weight": 8
+}

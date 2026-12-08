@@ -114,3 +114,52 @@ enchantments work the same way; add `"requires_mods"` so the file only loads wit
 | `Charms` | true | roll charms on newly graded gear |
 | `WorkmanshipSalvage` | true | workmanship changes Smith's Scrap from salvage |
 | `WorkmanshipTempering` | 0.08 | how much workmanship tips the Ashen Altar |
+
+## Workmanship words (1.23)
+
+The tooltip shows a word with the number: 1 Botched, 2 Crude, 3 Rough, 4 Serviceable, 5 Sound, 6 Well-made, 7 Fine,
+8 Flawless, 9 Incomparable, 10 Priceless. The ends of the scale (1-2, 7-10) also go into the item's name:
+"Flawless Teak Bow", "Crude Hammered Iron Sword". Titled items carry it on the base line under the title.
+
+## Cantrips (1.23)
+
+Wielder buffs on better grades, in four tiers: Minor, Major, Epic, Legendary. A cantrip works while its piece is used where
+it belongs (weapon/tool in the main hand, bow in either hand, shield in the off hand, armor in its slot, baubles in a Curios
+slot), and only the strongest cantrip of each group counts across all your gear (two Major Vitality = one Major Vitality).
+Applied as a player modifier `hallmarked:cantrip/<group>`.
+
+Data `data/<ns>/cantrips/<id>.json`:
+
+```json
+{ "name": "hallmarked.cantrip.vitality", "group": "max_health", "attribute": "minecraft:generic.max_health",
+  "operation": "addition", "values": [1, 2, 3, 5], "on": ["armor", "shield", "bauble"], "weight": 10,
+  "for": "weapon", "requires_mods": ["some_mod"] }
+```
+
+`values` = Minor, Major, Epic, Legendary. `for` (optional) narrows tools: weapon / digger. Chances per grade:
+
+```json
+"cantrips": { "slots": 2, "minor": 0.40, "major": 0.30, "epic": 0.12, "legendary": 0.04,
+              "min_luck": { "epic": 1.0, "legendary": 1.5 } }
+```
+
+Each slot checks Legendary, Epic, Major, Minor in turn; a tier whose `min_luck` is above the roll's luck is skipped, so
+Epic and Legendary come from lucky tables (hoards, vaults) only. Defaults: Journeyman 1 slot Minor 12%; Masterwork 1 slot
+Minor 35% / Major 12%; Gearwrought 2 slots as above. Config `Cantrips`.
+
+## Materials (1.23)
+
+Cosmetic: a word in the name, no stats. "Teak Bow", "Wrought Iron Sword", "Drowned Diamond Chestplate".
+
+```json
+{ "name": "hallmarked.material.teak", "items": ["minecraft:bow", "#c:tools/bow"], "tool_tiers": ["iron"],
+  "armor_materials": ["minecraft:iron"], "categories": ["shield"],
+  "tables": ["minecraft:chests/shipwreck_*"], "dimensions": ["minecraft:the_nether"],
+  "priority": 10, "chance": 0.7, "weight": 10 }
+```
+
+Base filters (`items`, `tool_tiers`, `armor_materials`, `categories`) work like item tiers; none = any equipment. Place
+filters (`tables`, trailing `*` = prefix; `dimensions`) must all hold. Highest `priority` first: that group wins with its
+`chance` (the highest in the group), else the next priority is tried. Hallmarked's own: families at 0 (Teak/Yew/Ash bows,
+Wrought/Hammered iron, Boiled leather, Rose gold, Brilliant diamond, Ancient netherite ...), provenance at 10 (Drowned
+shipwrecks, Ashen Nether, Pale End, Barrow ancient cities / trial chambers). Re-rolls keep the material. Config `Materials`.

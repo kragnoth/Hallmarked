@@ -42,5 +42,16 @@
     "lesser": 0.5,
     "greater": 0.2,
     "max": 2
+  },
+  "cantrips": {
+    "slots": 2,
+    "minor": 0.4,
+    "major": 0.3,
+    "epic": 0.12,
+    "legendary": 0.04,
+    "min_luck": {
+      "epic": 1.0,
+      "legendary": 1.5
+    }
   }
 }
