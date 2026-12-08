@@ -1,0 +1,15 @@
+{
+  "name": "hallmarked.work.edge",
+  "for": "weapon",
+  "tool": {
+    "modifiers": [
+      {
+        "name": "work_edge",
+        "attribute": "minecraft:generic.attack_damage",
+        "operation": "multiply_total",
+        "min": -0.08,
+        "max": 0.08
+      }
+    ]
+  }
+}

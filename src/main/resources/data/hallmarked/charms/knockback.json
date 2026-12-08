@@ -1,0 +1,6 @@
+{
+  "name": "hallmarked.charm.knockback",
+  "enchantment": "minecraft:knockback",
+  "weight": 2,
+  "for": "weapon"
+}

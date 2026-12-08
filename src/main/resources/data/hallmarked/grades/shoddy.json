@@ -25,5 +25,9 @@
   "inlay_slots": 0,
   "salvage": 1,
   "durability": 0.75,
-  "sell": 1
+  "sell": 1,
+  "workmanship": {
+    "min": 0.0,
+    "max": 0.35
+  }
 }

@@ -59,7 +59,7 @@ public final class Tempering {
             if (a != null && cur != null) {
                 List<GradeData.Rolled> list = new ArrayList<>(cur.affixes());
                 list.add(new GradeData.Rolled(a.name(), random.nextFloat()));
-                stack.set(HMRegistries.GRADE.get(), new GradeData(cur.grade(), list, cur.titleFirst(), cur.titleSecond()));
+                stack.set(HMRegistries.GRADE.get(), cur.withAffixes(list));
             }
         }
         stack.set(HMRegistries.TEMPERED.get(), true);

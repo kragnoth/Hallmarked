@@ -26,5 +26,9 @@
   "inlay_tint": "#C87533",
   "salvage": 1,
   "durability": 1.0,
-  "sell": 1
+  "sell": 1,
+  "workmanship": {
+    "min": 0.15,
+    "max": 0.7
+  }
 }

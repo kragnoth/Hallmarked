@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 public final class Marks {
     private Marks() {}
 
-    public enum Origin { QUALITY, AFFIX, INLAY, UNIQUE, SET }
+    public enum Origin { QUALITY, AFFIX, INLAY, UNIQUE, SET, WORK }
 
     /**
      * @param slot        slot group the modifier is applied in; null means a bauble (applied to the player while worn)
@@ -60,6 +60,21 @@ public final class Marks {
                     }
                     m.attribute().ifPresent(attr -> emit(out, attr, m.name() + ap.idSuffix(), m.value(), m.operation(),
                             ap.slot(), Origin.QUALITY, q.name(), m.value(), m.value(), -1, false));
+                }
+            }
+        }
+
+        // Workmanship: the piece's own base stats as made. Visible and active even Unappraised (it's the build, not a mark).
+        GradeData all = Grading.dataOf(stack);
+        if (all != null) {
+            for (GradeData.Rolled r : all.work()) {
+                Affix w = Grading.WORKMANSHIP.get(r.affix());
+                if (w == null) continue;
+                Equipment.Applied ap = Equipment.applied(w, stack);
+                if (ap == null) continue;
+                for (Affix.Mod m : w.section(ap.section())) {
+                    m.attribute().ifPresent(attr -> emit(out, attr, "work/" + m.name() + ap.idSuffix(),
+                            m.value(r.roll()), m.operation(), ap.slot(), Origin.WORK, w.name(), m.min(), m.max(), -1, false));
                 }
             }
         }

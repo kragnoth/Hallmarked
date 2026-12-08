@@ -1,0 +1,6 @@
+{
+  "name": "hallmarked.charm.bane_of_arthropods",
+  "enchantment": "minecraft:bane_of_arthropods",
+  "weight": 4,
+  "for": "weapon"
+}

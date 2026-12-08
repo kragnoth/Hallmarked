@@ -138,6 +138,7 @@ public final class ClientEvents {
                     addProcLines(block, stack);
                 }
             }
+            workBlock(block, stack, entries, advanced, true);
             setBlock(block, stack, true);
 
             // Inlay block
@@ -200,6 +201,7 @@ public final class ClientEvents {
                     block.add(Component.translatable("tooltip.hallmarked.exceptional").withStyle(ChatFormatting.GOLD));
                 }
             }
+            workBlock(block, stack, List.of(), false, false);
             setBlock(block, stack, false);
             if (!inlays.isEmpty() || sealed != null) {
                 MutableComponent line = Component.translatable("tooltip.hallmarked.inlays", Inlays.used(stack), Inlays.slots(stack))
@@ -217,6 +219,50 @@ public final class ClientEvents {
             }
             block.add(Component.translatable("tooltip.hallmarked.shift").withStyle(ChatFormatting.DARK_GRAY));
         }
+
+        /**
+         * Workmanship (1-10, the piece's own rolled base stats) and its charms. Compact: one line each. Full: the stat
+         * lines under the workmanship heading (advanced tooltips add each stat's range), then one line per charm.
+         * Charms stay hidden while the piece is Unappraised; workmanship is the build itself, so it always shows.
+         */
+        private static void workBlock(List<Component> block, ItemStack stack, List<Marks.Entry> entries, boolean advanced, boolean full) {
+            var d = Grading.dataOf(stack);
+            if (d == null) return;
+            int work = d.workmanship();
+            boolean charms = !d.charms().isEmpty() && !Grading.isUnappraised(stack);
+            if (work == 0 && !charms) return;
+            if (full) block.add(Component.empty());
+            if (work > 0) {
+                ChatFormatting c = work >= 9 ? ChatFormatting.GOLD : work >= 7 ? ChatFormatting.YELLOW : work <= 3 ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY;
+                block.add(Component.translatable("tooltip.hallmarked.workmanship", Component.literal(String.valueOf(work)).withStyle(c))
+                        .withStyle(ChatFormatting.GRAY));
+                if (full) addLines(block, entries, Marks.Origin.WORK, advanced, List.of());
+            }
+            if (!charms) return;
+            if (!full) {
+                MutableComponent line = Component.translatable("tooltip.hallmarked.charms").withStyle(CHARM);
+                line.append(Component.literal(": ").withStyle(ChatFormatting.DARK_GRAY));
+                boolean first = true;
+                for (var c : d.charms()) {
+                    var def = Grading.CHARMS.get(c.charm());
+                    if (def == null) continue;
+                    if (!first) line.append(Component.literal(", ").withStyle(ChatFormatting.DARK_GRAY));
+                    first = false;
+                    line.append(enchantmentName(def.enchantment()).copy().withStyle(c.greater() ? CHARM_GREATER : CHARM));
+                }
+                block.add(line);
+                return;
+            }
+            for (var c : d.charms()) {
+                var def = Grading.CHARMS.get(c.charm());
+                if (def == null) continue;
+                block.add(Component.literal(" ").append(Component.translatable(c.greater() ? "tooltip.hallmarked.charm.greater" : "tooltip.hallmarked.charm.lesser",
+                        enchantmentName(def.enchantment()), def.levelFor(c.level()))).withStyle(c.greater() ? CHARM_GREATER : CHARM));
+            }
+        }
+
+        private static final ChatFormatting CHARM = ChatFormatting.DARK_AQUA;
+        private static final ChatFormatting CHARM_GREATER = ChatFormatting.AQUA;
 
         /** Fusion names stand in for their two parts; flaws in red, the rest gray. */
         private static List<Component> affixNames(ItemStack stack) {
@@ -392,7 +438,7 @@ public final class ClientEvents {
                 line.append(Component.literal(" ").append(Component.translatable("tooltip.hallmarked.converted"))
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             }
-            if (advanced && en.origin() == Marks.Origin.AFFIX) {
+            if (advanced && (en.origin() == Marks.Origin.AFFIX || en.origin() == Marks.Origin.WORK)) {
                 line.append(Component.literal("  ").append(Component.translatable(en.label()))
                         .append(" [" + fmt(en, en.min()) + " .. " + fmt(en, en.max()) + "]")
                         .withStyle(ChatFormatting.DARK_GRAY));

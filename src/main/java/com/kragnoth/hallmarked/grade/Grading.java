@@ -33,6 +33,10 @@ public final class Grading {
     /** Server-only: where a roll happens adjusts its odds. */
     public static final DataStore<Region> REGIONS = new DataStore<>("regions", Region::parse, Region::name, Region::source);
     public static final DataStore<Unique> UNIQUES = new DataStore<>("uniques", Unique::parse, Unique::name, Unique::source);
+    /** Workmanship stats: the item's own base stats, rolled min..max like an affix (data: workmanship/*.json). */
+    public static final DataStore<Affix> WORKMANSHIP = new DataStore<>("workmanship", Affix::parse, Affix::name, Affix::source);
+    /** Charms: lesser/greater virtual enchantment levels (data: charms/*.json). */
+    public static final DataStore<CharmDef> CHARMS = new DataStore<>("charms", CharmDef::parse, CharmDef::name, CharmDef::source);
     /** Grade given to uniques (data: grades/unique.json, weights 0 so it never rolls normally). */
     public static final String UNIQUE_GRADE = "hallmarked.grade.unique";
 
@@ -116,12 +120,9 @@ public final class Grading {
         Map<String, Double> regionMult = new java.util.HashMap<>();
         for (Region r : REGIONS.all()) {
             if (!r.matches(source, ctx.level(), ctx.pos())) continue;
-            luck += r.luck();
             r.gradeMultipliers().forEach((k, v) -> regionMult.merge(k, v, (a, b) -> a * b));
         }
-        luck += com.kragnoth.hallmarked.tier.LootOdds.forTable(ctx.table()).luck();
-        var itemTier = com.kragnoth.hallmarked.tier.ItemTier.of(stack);
-        if (itemTier != null) luck += itemTier.luck();
+        luck = effectiveLuck(stack, source, luck, ctx);
         Map<Grade, Double> base = new LinkedHashMap<>();
         for (Grade g : grades) {
             double mult = Math.max(0.1, 1.0 + luck * factor * g.luckScaling());
@@ -132,6 +133,15 @@ public final class Grading {
         Map<Grade, Double> out = new LinkedHashMap<>();
         for (Grade g : grades) out.put(g, Math.max(0, event.getWeight(g.name())));
         return out;
+    }
+
+    /** The roller's luck plus every matching region, the loot table's odds entry and the item's material tier. */
+    public static double effectiveLuck(ItemStack stack, String source, double luck, Context ctx) {
+        for (Region r : REGIONS.all()) if (r.matches(source, ctx.level(), ctx.pos())) luck += r.luck();
+        luck += com.kragnoth.hallmarked.tier.LootOdds.forTable(ctx.table()).luck();
+        var itemTier = com.kragnoth.hallmarked.tier.ItemTier.of(stack);
+        if (itemTier != null) luck += itemTier.luck();
+        return luck;
     }
 
     /** Chance (0..1) that a found item of this base becomes some unique, for the given source. */
@@ -243,7 +253,7 @@ public final class Grading {
             if (tier != null) rollBonus = tier.rollBonus();
         }
         GradeData rolled = unique != null ? new GradeData(g.name(), List.of(), "", "")
-                : capRolls(boostRolls(rollData(stack, g, random), rollBonus), rollCap);
+                : capRolls(boostRolls(rollData(stack, g, random, effectiveLuck(stack, source, luck, ctx), ctx.level()), rollBonus), rollCap);
         ItemGradedEvent event = NeoForge.EVENT_BUS.post(new ItemGradedEvent(stack.copy(), source, ctx.player(), ctx.level(), rolled));
         GradeData result = event.getResult() != null ? event.getResult() : rolled; // never leave an item ungraded (would re-roll forever)
         stack.set(HMRegistries.GRADE.get(), result);
@@ -302,7 +312,9 @@ public final class Grading {
             boolean flaw = a != null && a.type().drawback();
             out.add(flaw ? r : new GradeData.Rolled(r.affix(), r.roll() + (1f - r.roll()) * bonus));
         }
-        return new GradeData(d.grade(), out, d.titleFirst(), d.titleSecond());
+        List<GradeData.Rolled> work = new ArrayList<>();
+        for (GradeData.Rolled r : d.work()) work.add(new GradeData.Rolled(r.affix(), r.roll() + (1f - r.roll()) * bonus));
+        return d.withAffixes(out).withWork(work);
     }
 
     /** Clamps prefix and suffix rolls (not flaws) to {@code max}. */
@@ -314,7 +326,9 @@ public final class Grading {
             boolean flaw = a != null && a.type().drawback();
             out.add(flaw || r.roll() <= max ? r : new GradeData.Rolled(r.affix(), max));
         }
-        return new GradeData(d.grade(), out, d.titleFirst(), d.titleSecond());
+        List<GradeData.Rolled> work = new ArrayList<>();
+        for (GradeData.Rolled r : d.work()) work.add(r.roll() <= max ? r : new GradeData.Rolled(r.affix(), max));
+        return d.withAffixes(out).withWork(work);
     }
 
     public static boolean isUnappraised(ItemStack stack) {
@@ -344,10 +358,91 @@ public final class Grading {
 
     /** Rolls affixes and title words for a given grade without stamping anything. */
     public static GradeData rollData(ItemStack stack, Grade g, RandomSource random) {
+        return rollData(stack, g, random, 0.0, null);
+    }
+
+    /** As above, with the workmanship skewed by {@code luck} and charms checked against the level's registries. */
+    public static GradeData rollData(ItemStack stack, Grade g, RandomSource random, double luck, @Nullable Level level) {
         List<GradeData.Rolled> affixes = rollAffixes(stack, g, random);
         String a = g.titled() ? TitleWords.randomFirst(random) : "";
         String b = g.titled() ? TitleWords.randomSecond(random) : "";
-        return new GradeData(g.name(), affixes, a, b);
+        return new GradeData(g.name(), affixes, a, b, rollWork(stack, g, random, luck), rollCharms(stack, g, random, level));
+    }
+
+    // ---- Workmanship and charms (Asheron's Call-style mutation and cantrips) ------------------
+
+    /**
+     * One roll per workmanship stat that applies to this item, inside the grade's band. Luck skews each roll toward the
+     * top of the band (and bad luck toward the bottom), like AC's treasure "quality": the band is the same, the odds
+     * within it move. A unit roll u becomes 1-(1-u)^k for luck > 0 or u^k for luck < 0, k = 1 + |luck| * WorkmanshipLuck.
+     */
+    public static List<GradeData.Rolled> rollWork(ItemStack stack, Grade g, RandomSource random, double luck) {
+        if (!HallmarkedConfig.WORKMANSHIP.get()) return List.of();
+        List<GradeData.Rolled> out = new ArrayList<>();
+        double k = 1.0 + Math.abs(luck) * HallmarkedConfig.WORKMANSHIP_LUCK.get();
+        for (Affix stat : WORKMANSHIP.all()) {
+            if (stat.weight() <= 0 || Equipment.applied(stat, stack) == null || !stat.fits(stack)) continue;
+            double u = random.nextDouble();
+            u = luck >= 0 ? 1.0 - Math.pow(1.0 - u, k) : Math.pow(u, k);
+            out.add(new GradeData.Rolled(stat.name(), (float) (g.workMin() + u * (g.workMax() - g.workMin()))));
+        }
+        return out;
+    }
+
+    /** Charms by grade: per slot, a greater charm at {@code charms.greater}, else a lesser one at {@code charms.lesser}. */
+    public static List<GradeData.Charm> rollCharms(ItemStack stack, Grade g, RandomSource random, @Nullable Level level) {
+        if (g.charmMax() <= 0 || (g.charmLesser() <= 0 && g.charmGreater() <= 0) || !HallmarkedConfig.CHARMS.get()) return List.of();
+        net.minecraft.core.RegistryAccess access = level != null ? level.registryAccess() : null;
+        if (access == null) {
+            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server == null) return List.of();
+            access = server.registryAccess();
+        }
+        var registry = access.registry(net.minecraft.core.registries.Registries.ENCHANTMENT).orElse(null);
+        if (registry == null) return List.of();
+        List<GradeData.Charm> out = new ArrayList<>();
+        List<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>> taken = new ArrayList<>();
+        for (var e : net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet()) taken.add(e);
+        for (int slot = 0; slot < g.charmMax(); slot++) {
+            double p = random.nextDouble();
+            int tier = p < g.charmGreater() ? 2 : p < g.charmGreater() + g.charmLesser() ? 1 : 0;
+            if (tier == 0) continue;
+            List<CharmDef> pool = new ArrayList<>();
+            List<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>> holders = new ArrayList<>();
+            long total = 0;
+            for (CharmDef c : CHARMS.all()) {
+                if (c.weight() <= 0 || !c.fits(stack)) continue;
+                var h = registry.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, c.enchantment()));
+                if (h.isEmpty() || !h.get().value().canEnchant(stack)) continue;
+                boolean clash = false;
+                for (var t : taken) {
+                    if (t.equals(h.get()) || !net.minecraft.world.item.enchantment.Enchantment.areCompatible(t, h.get())) { clash = true; break; }
+                }
+                if (clash) continue;
+                pool.add(c);
+                holders.add(h.get());
+                total += c.weight();
+            }
+            if (total <= 0) break;
+            long pick = (long) (random.nextDouble() * total);
+            for (int i = 0; i < pool.size(); i++) {
+                pick -= pool.get(i).weight();
+                if (pick < 0) {
+                    out.add(new GradeData.Charm(pool.get(i).name(), tier));
+                    taken.add(holders.get(i));
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Max-durability multiplier from workmanship: neutral at the middle of the scale, +-WorkmanshipDurability at the ends. */
+    public static double workDurability(@Nullable GradeData d) {
+        if (d == null || d.work().isEmpty()) return 1.0;
+        double sum = 0;
+        for (GradeData.Rolled r : d.work()) sum += Math.max(0f, Math.min(1f, r.roll()));
+        return 1.0 + (sum / d.work().size() - 0.5) * 2.0 * HallmarkedConfig.WORKMANSHIP_DURABILITY.get();
     }
 
     /** Looks up a grade by full name or short id ("masterwork" -> "hallmarked.grade.masterwork"). */

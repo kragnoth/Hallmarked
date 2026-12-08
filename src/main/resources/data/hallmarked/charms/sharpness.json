@@ -1,0 +1,6 @@
+{
+  "name": "hallmarked.charm.sharpness",
+  "enchantment": "minecraft:sharpness",
+  "weight": 8,
+  "for": "weapon"
+}

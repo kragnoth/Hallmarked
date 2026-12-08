@@ -1,0 +1,14 @@
+{
+  "name": "hallmarked.work.temper",
+  "armor": {
+    "modifiers": [
+      {
+        "name": "work_temper",
+        "attribute": "minecraft:generic.armor_toughness",
+        "operation": "addition",
+        "min": -0.25,
+        "max": 0.5
+      }
+    ]
+  }
+}

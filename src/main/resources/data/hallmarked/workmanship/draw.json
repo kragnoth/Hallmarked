@@ -1,0 +1,14 @@
+{
+  "name": "hallmarked.work.draw",
+  "bow": {
+    "modifiers": [
+      {
+        "name": "work_draw",
+        "attribute": "hallmarked:projectile_damage",
+        "operation": "multiply_total",
+        "min": -0.08,
+        "max": 0.08
+      }
+    ]
+  }
+}

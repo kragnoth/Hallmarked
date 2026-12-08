@@ -19,7 +19,7 @@ public final class Durability {
         if (base == null || base <= 0 || !stack.has(DataComponents.MAX_DAMAGE)) return;
         if (stack.getItem().getClass().getName().startsWith("se.mickelus.tetra")) return;
         Grade g = Grading.gradeOf(stack);
-        double mult = g == null ? 1.0 : g.durability();
+        double mult = (g == null ? 1.0 : g.durability()) * Grading.workDurability(Grading.dataOf(stack));
         int desired = Math.max(1, (int) Math.round(base * mult));
         Integer current = stack.get(DataComponents.MAX_DAMAGE);
         if (current != null && current == desired) return;

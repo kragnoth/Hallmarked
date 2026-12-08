@@ -1,0 +1,6 @@
+{
+  "name": "hallmarked.charm.sweeping_edge",
+  "enchantment": "minecraft:sweeping_edge",
+  "weight": 4,
+  "for": "weapon"
+}

@@ -17,6 +17,10 @@ public final class HallmarkedConfig {
     public static final ModConfigSpec.BooleanValue LOOT_TABLES;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> LOOT_EXCLUDED;
     public static final ModConfigSpec.BooleanValue APPRAISAL;
+    public static final ModConfigSpec.BooleanValue WORKMANSHIP;
+    public static final ModConfigSpec.DoubleValue WORKMANSHIP_LUCK;
+    public static final ModConfigSpec.DoubleValue WORKMANSHIP_DURABILITY;
+    public static final ModConfigSpec.BooleanValue CHARMS;
     public static final ModConfigSpec.BooleanValue PROCS;
     public static final ModConfigSpec.BooleanValue MOB_PROCS;
     public static final ModConfigSpec.DoubleValue SMART_DROP;
@@ -67,6 +71,23 @@ public final class HallmarkedConfig {
                         "If false, nothing new is sealed, and Unappraised items a player carries are revealed automatically.",
                         "Overrides the per-grade \"appraise\" flag without a datapack edit.")
                 .define("Appraisal", true);
+        WORKMANSHIP = b
+                .comment("If true, graded gear rolls its workmanship: its own base stats (damage, swing speed, draw, armor, toughness)",
+                        "mutate inside min..max ranges from data/<namespace>/workmanship/*.json, within the grade's \"workmanship\" band.",
+                        "Shown as Workmanship 1-10. Asheron's Call style: two iron swords are never quite the same.")
+                .define("Workmanship", true);
+        WORKMANSHIP_LUCK = b
+                .comment("How strongly luck (Luck attribute + region + loot-table odds + material tier) skews workmanship rolls",
+                        "toward the top (or, for bad luck, the bottom) of the grade's band. 0 = flat rolls.")
+                .defineInRange("WorkmanshipLuck", 0.25, 0.0, 5.0);
+        WORKMANSHIP_DURABILITY = b
+                .comment("Max durability swing from workmanship: Workmanship 10 lasts this much longer, Workmanship 1 this much",
+                        "shorter (0.15 = +-15 %), on top of the grade's own durability multiplier.")
+                .defineInRange("WorkmanshipDurability", 0.15, 0.0, 1.0);
+        CHARMS = b
+                .comment("If true, better grades can roll charms: +1 (lesser) or +2 (greater) virtual levels of an enchantment",
+                        "that suits the piece (data/<namespace>/charms/*.json; chances per grade under \"charms\").")
+                .define("Charms", true);
         b.pop();
 
         b.push("Procs");

@@ -1,0 +1,6 @@
+{
+  "name": "hallmarked.charm.smite",
+  "enchantment": "minecraft:smite",
+  "weight": 5,
+  "for": "weapon"
+}

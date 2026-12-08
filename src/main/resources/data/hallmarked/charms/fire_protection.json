@@ -1,0 +1,5 @@
+{
+  "name": "hallmarked.charm.fire_protection",
+  "enchantment": "minecraft:fire_protection",
+  "weight": 5
+}

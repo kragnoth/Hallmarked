@@ -48,6 +48,8 @@ public final class CommonEvents {
         event.addListener(Grading.GRADES.loader());
         event.addListener(Grading.AFFIXES.loader());
         event.addListener(Grading.FUSIONS.loader());
+        event.addListener(Grading.WORKMANSHIP.loader());
+        event.addListener(Grading.CHARMS.loader());
         event.addListener(com.kragnoth.hallmarked.inlay.Inlays.STORE.loader());
         event.addListener(Grading.UNIQUES.loader());
         event.addListener(com.kragnoth.hallmarked.quality.Conversion.STORE.loader());

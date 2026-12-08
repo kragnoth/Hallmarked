@@ -282,7 +282,7 @@ final class TestCommands {
                 if (a == null) throw new IllegalArgumentException("unknown or not-loaded affix '" + name + "'");
                 list.add(new GradeData.Rolled(a.name(), s.roll != null ? s.roll : random.nextFloat()));
             }
-            stack.set(HMRegistries.GRADE.get(), new GradeData(d.grade(), list, d.titleFirst(), d.titleSecond()));
+            stack.set(HMRegistries.GRADE.get(), d.withAffixes(list));
         }
 
         // Quality. ROLLED is always set so the inventory scan doesn't roll again on pickup.

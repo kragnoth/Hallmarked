@@ -1,0 +1,5 @@
+{
+  "name": "hallmarked.charm.blast_protection",
+  "enchantment": "minecraft:blast_protection",
+  "weight": 5
+}

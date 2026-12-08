@@ -1,0 +1,14 @@
+{
+  "name": "hallmarked.work.plating",
+  "armor": {
+    "modifiers": [
+      {
+        "name": "work_plating",
+        "attribute": "minecraft:generic.armor",
+        "operation": "multiply_total",
+        "min": -0.03,
+        "max": 0.04
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "hallmarked.charm.fortune",
+  "enchantment": "minecraft:fortune",
+  "weight": 2,
+  "for": "digger"
+}

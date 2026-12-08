@@ -97,7 +97,7 @@ public final class Gamble {
         List<GradeData.Rolled> list = new ArrayList<>();
         list.add(new GradeData.Rolled(chosen.name(), random.nextFloat())); // first, so the name leads with it
         list.addAll(d.affixes());
-        stack.set(HMRegistries.GRADE.get(), new GradeData(d.grade(), list, d.titleFirst(), d.titleSecond()));
+        stack.set(HMRegistries.GRADE.get(), d.withAffixes(list));
         return true;
     }
 
@@ -114,7 +114,7 @@ public final class Gamble {
                 Affix a = Grading.AFFIXES.get(r.affix());
                 if (a != null && a.type() == Affix.Type.CURSE) keep.add(0, r);
             }
-            d = new GradeData(fresh.grade(), keep, fresh.titleFirst(), fresh.titleSecond());
+            d = fresh.withAffixes(keep);
         }
         List<GradeData.Rolled> out = new ArrayList<>();
         boolean any = false;
@@ -124,7 +124,7 @@ public final class Gamble {
             out.add(new GradeData.Rolled(r.affix(), Math.max(1f, r.roll()) + 0.15f + random.nextFloat() * 0.2f));
             any = true;
         }
-        stack.set(HMRegistries.GRADE.get(), new GradeData(d.grade(), out, d.titleFirst(), d.titleSecond()));
+        stack.set(HMRegistries.GRADE.get(), d.withAffixes(out));
         return any;
     }
 

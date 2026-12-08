@@ -1,0 +1,6 @@
+{
+  "name": "hallmarked.charm.efficiency",
+  "enchantment": "minecraft:efficiency",
+  "weight": 8,
+  "for": "digger"
+}

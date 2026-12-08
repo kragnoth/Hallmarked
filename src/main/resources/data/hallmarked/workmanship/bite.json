@@ -1,0 +1,15 @@
+{
+  "name": "hallmarked.work.bite",
+  "for": "digger",
+  "tool": {
+    "modifiers": [
+      {
+        "name": "work_bite",
+        "attribute": "minecraft:player.block_break_speed",
+        "operation": "multiply_total",
+        "min": -0.08,
+        "max": 0.08
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "hallmarked.charm.projectile_protection",
+  "enchantment": "minecraft:projectile_protection",
+  "weight": 5
+}

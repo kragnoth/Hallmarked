@@ -1,0 +1,6 @@
+{
+  "name": "hallmarked.charm.fire_aspect",
+  "enchantment": "minecraft:fire_aspect",
+  "weight": 2,
+  "for": "weapon"
+}

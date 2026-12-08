@@ -1,0 +1,6 @@
+{
+  "name": "hallmarked.charm.looting",
+  "enchantment": "minecraft:looting",
+  "weight": 2,
+  "for": "weapon"
+}

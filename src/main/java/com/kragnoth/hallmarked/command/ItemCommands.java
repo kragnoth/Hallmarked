@@ -179,7 +179,7 @@ final class ItemCommands {
         }
         List<GradeData.Rolled> list = new ArrayList<>(d.affixes());
         list.add(new GradeData.Rolled(a.name(), roll));
-        s.set(HMRegistries.GRADE.get(), new GradeData(d.grade(), list, d.titleFirst(), d.titleSecond()));
+        s.set(HMRegistries.GRADE.get(), d.withAffixes(list));
         Grading.refreshName(s);
         return ok(c, "Added " + a.name() + " at roll " + roll);
     }

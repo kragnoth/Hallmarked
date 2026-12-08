@@ -33,5 +33,14 @@
   "salvage": 4,
   "appraise": true,
   "durability": 1.25,
-  "sell": 4
+  "sell": 4,
+  "workmanship": {
+    "min": 0.5,
+    "max": 0.95
+  },
+  "charms": {
+    "lesser": 0.3,
+    "greater": 0.05,
+    "max": 1
+  }
 }

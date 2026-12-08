@@ -22,8 +22,18 @@ public final class InlayEvents {
     @SubscribeEvent
     public static void onEnchantLevel(GetEnchantmentLevelEvent event) {
         ItemStack stack = event.getStack();
-        if (!stack.has(HMRegistries.INLAYS.get()) && !stack.has(HMRegistries.SEALED_INLAY.get()) && !stack.has(HMRegistries.UNIQUE.get())) return;
+        var grade = stack.get(HMRegistries.GRADE.get());
+        boolean charms = grade != null && !grade.charms().isEmpty() && !com.kragnoth.hallmarked.grade.Grading.isUnappraised(stack);
+        if (!charms && !stack.has(HMRegistries.INLAYS.get()) && !stack.has(HMRegistries.SEALED_INLAY.get()) && !stack.has(HMRegistries.UNIQUE.get())) return;
         List<java.util.Map<net.minecraft.resources.ResourceLocation, Integer>> sources = new java.util.ArrayList<>();
+        if (charms) {
+            java.util.Map<net.minecraft.resources.ResourceLocation, Integer> m = new java.util.HashMap<>();
+            for (var c : grade.charms()) {
+                var def = com.kragnoth.hallmarked.grade.Grading.CHARMS.get(c.charm());
+                if (def != null) m.merge(def.enchantment(), def.levelFor(c.level()), Integer::sum);
+            }
+            sources.add(m);
+        }
         for (Inlay inlay : Inlays.on(stack)) sources.add(inlay.enchantments());
         Inlay sealed = Inlays.sealed(stack);
         if (sealed != null) sources.add(sealed.enchantments());
