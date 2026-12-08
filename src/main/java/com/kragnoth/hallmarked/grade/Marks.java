@@ -149,7 +149,7 @@ public final class Marks {
     /**
      * Rescales the item's own default modifiers (those its item definition gives it, matched by id) for each base line.
      * The factor applies to the attribute total from this item: new = (default + amount) * factor - default, so
-     * x1.3 on an iron sword's 5 base_attack_damage (+ the player's 1) gives 6 * 1.3 - 1 = 6.8, shown as 7.8.
+     * x1.3 on an iron sword (5 + the player's 1 = 6) adds +1.8, so it totals 7.8.
      */
     public static void applyBaseScales(net.neoforged.neoforge.event.ItemAttributeModifierEvent event) {
         ItemStack stack = event.getItemStack();
@@ -161,7 +161,9 @@ public final class Marks {
         // The item's own base modifier is left alone; the difference goes on as its own signed addition
         // (hallmarked:work/<attribute>/<n>), so every tooltip renderer shows it as a coloured +X / -X line.
         for (BaseScale s : scales) {
-            double dflt = s.attribute().value().getDefaultValue();
+            // the player's own base (1 for Attack Damage, 4 for Attack Speed), which the tooltip adds to the item's modifier
+            var sup = net.minecraft.world.entity.ai.attributes.DefaultAttributes.getSupplier(net.minecraft.world.entity.EntityType.PLAYER);
+            double dflt = sup.hasAttribute(s.attribute()) ? sup.getBaseValue(s.attribute()) : s.attribute().value().getDefaultValue();
             int n = 0;
             for (var e : List.copyOf(event.getModifiers())) {
                 if (!e.attribute().equals(s.attribute()) || !own.contains(e.modifier().id())

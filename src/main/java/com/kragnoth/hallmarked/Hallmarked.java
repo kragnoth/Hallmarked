@@ -21,6 +21,9 @@ public final class Hallmarked {
 
     public Hallmarked(IEventBus modBus, ModContainer container) {
         HMRegistries.register(modBus);
+        // One line per stat: the base line shows the final value (gold) with every modifier folded in; Shift lists the
+        // original base and each modifier (workmanship, affixes, quality ...). NeoForge feature, pack-wide by design.
+        net.neoforged.neoforge.common.NeoForgeMod.enableMergedAttributeTooltips();
         modBus.addListener(HallmarkedNetwork::register);
         container.registerConfig(ModConfig.Type.COMMON, HallmarkedConfig.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, com.kragnoth.hallmarked.config.HallmarkedClientConfig.SPEC);

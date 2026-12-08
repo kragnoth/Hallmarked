@@ -18,8 +18,9 @@ item is **mutated** - its own stats roll somewhere between a minimum and a maxim
 ## Workmanship
 Every graded piece rolls its **own base stats**, set once with its grade. Weapons and armor roll the base numbers
 themselves: the item's default modifiers (vanilla's `base_attack_damage`, `base_attack_speed`, `armor.*`, or a modded
-item's own) are scaled by the roll, shown as a signed line under the untouched green base (6 Attack Damage, then
-+1.2 or -0.9 Attack Damage; modifier `hallmarked:work/<attribute>/<n>`, so any tooltip renderer shows it) - an iron
+item's own) are scaled by the roll, added as a signed modifier (`hallmarked:work/<attribute>/<n>`). Hallmarked turns on NeoForge's merged
+attribute tooltips, so the item shows one gold line with the final value (e.g. 7.2 Attack Damage, every modifier folded
+in) and Shift lists the original base and each modifier - an iron
 sword totals 4.8 to 7.8, a modded 20-damage greatsword 16 to 26 - and Sharpness, affixes, qualities, inlays and charms all stack
 on top of it. Bows, diggers and shields, which have no base modifier for these stats, get an added modifier instead.
 
