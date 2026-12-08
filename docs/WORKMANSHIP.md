@@ -18,8 +18,9 @@ item is **mutated** - its own stats roll somewhere between a minimum and a maxim
 ## Workmanship
 Every graded piece rolls its **own base stats**, set once with its grade. Weapons and armor roll the base numbers
 themselves: the item's default modifiers (vanilla's `base_attack_damage`, `base_attack_speed`, `armor.*`, or a modded
-item's own) are rescaled, so the green tooltip line *is* the rolled base - an iron sword may come out at 4.8 or 7.8
-Attack Damage, a modded 20-damage greatsword at 16 or 26 - and Sharpness, affixes, qualities, inlays and charms all stack
+item's own) are scaled by the roll, shown as a signed line under the untouched green base (6 Attack Damage, then
++1.2 or -0.9 Attack Damage; modifier `hallmarked:work/<attribute>/<n>`, so any tooltip renderer shows it) - an iron
+sword totals 4.8 to 7.8, a modded 20-damage greatsword 16 to 26 - and Sharpness, affixes, qualities, inlays and charms all stack
 on top of it. Bows, diggers and shields, which have no base modifier for these stats, get an added modifier instead.
 
 * The base is rescaled at runtime (NeoForge's item-attribute event), not written into the stack, so a netherite upgrade

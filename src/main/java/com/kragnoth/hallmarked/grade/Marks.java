@@ -158,13 +158,18 @@ public final class Marks {
         var defaults = stack.getItem().getDefaultAttributeModifiers(stack);
         java.util.Set<net.minecraft.resources.ResourceLocation> own = new java.util.HashSet<>();
         for (var e : defaults.modifiers()) own.add(e.modifier().id());
+        // The item's own base modifier is left alone; the difference goes on as its own signed addition
+        // (hallmarked:work/<attribute>/<n>), so every tooltip renderer shows it as a coloured +X / -X line.
         for (BaseScale s : scales) {
             double dflt = s.attribute().value().getDefaultValue();
+            int n = 0;
             for (var e : List.copyOf(event.getModifiers())) {
                 if (!e.attribute().equals(s.attribute()) || !own.contains(e.modifier().id())
                         || e.modifier().operation() != AttributeModifier.Operation.ADD_VALUE) continue;
-                double amount = (dflt + e.modifier().amount()) * s.factor() - dflt;
-                event.replaceModifier(e.attribute(), new AttributeModifier(e.modifier().id(), amount, e.modifier().operation()), e.slot());
+                double delta = Math.round((dflt + e.modifier().amount()) * (s.factor() - 1.0) * 100.0) / 100.0;
+                if (delta == 0.0) continue;
+                String path = "work/" + e.attribute().unwrapKey().map(k -> k.location().getPath()).orElse("attr").replace('.', '_') + "/" + n++;
+                event.addModifier(e.attribute(), new AttributeModifier(Hallmarked.id(path), delta, AttributeModifier.Operation.ADD_VALUE), e.slot());
             }
         }
     }
