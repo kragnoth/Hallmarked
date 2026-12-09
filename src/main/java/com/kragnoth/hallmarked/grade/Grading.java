@@ -451,7 +451,7 @@ public final class Grading {
         List<GradeData.Rolled> out = new ArrayList<>();
         double k = 1.0 + Math.abs(luck) * HallmarkedConfig.WORKMANSHIP_LUCK.get();
         java.util.Set<net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>> own = new java.util.HashSet<>();
-        for (var e : stack.getItem().getDefaultAttributeModifiers(stack).modifiers()) {
+        for (var e : Marks.ownModifiers(stack).modifiers()) {
             // only a real base stat counts (iron armor carries a toughness modifier of 0: nothing to scale)
             if (e.attribute().value().getDefaultValue() + e.modifier().amount() != 0) own.add(e.attribute());
         }

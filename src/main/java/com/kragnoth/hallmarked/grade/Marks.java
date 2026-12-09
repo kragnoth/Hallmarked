@@ -151,11 +151,22 @@ public final class Marks {
      * The factor applies to the attribute total from this item: new = (default + amount) * factor - default, so
      * x1.3 on an iron sword (5 + the player's 1 = 6) adds +1.8, so it totals 7.8.
      */
+    /**
+     * The item's own (unmodified) attribute modifiers. Vanilla 1.21.1 keeps them in the item's default
+     * {@code attribute_modifiers} component (Item.getDefaultAttributeModifiers returns EMPTY for a sword); modded items
+     * may use the method instead. The prototype component, not the stack's, so a datapack/command edit can't skew it.
+     */
+    public static net.minecraft.world.item.component.ItemAttributeModifiers ownModifiers(ItemStack stack) {
+        var c = stack.getItem().components().get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS);
+        if (c != null && !c.modifiers().isEmpty()) return c;
+        return stack.getItem().getDefaultAttributeModifiers(stack);
+    }
+
     public static void applyBaseScales(net.neoforged.neoforge.event.ItemAttributeModifierEvent event) {
         ItemStack stack = event.getItemStack();
         List<BaseScale> scales = baseScales(stack);
         if (scales.isEmpty()) return;
-        var defaults = stack.getItem().getDefaultAttributeModifiers(stack);
+        var defaults = ownModifiers(stack);
         java.util.Set<net.minecraft.resources.ResourceLocation> own = new java.util.HashSet<>();
         for (var e : defaults.modifiers()) own.add(e.modifier().id());
         // The item's own base modifier is left alone; the difference goes on as its own signed addition
