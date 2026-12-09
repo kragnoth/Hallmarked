@@ -92,8 +92,9 @@ final class ItemCommands {
                                     Grade g = Grading.findGrade(StringArgumentType.getString(c, "grade"));
                                     if (g == null) return fail(c, "Unknown grade");
                                     ServerPlayer p = c.getSource().getPlayerOrException();
-                                    s.set(HMRegistries.GRADE.get(), Grading.rollData(s, g, p.getRandom()));
+                                    s.set(HMRegistries.GRADE.get(), Grading.rollData(s, g, p.getRandom(), p.getLuck(), Grading.Context.of(p)));
                                     Grading.refreshName(s);
+                                    com.kragnoth.hallmarked.grade.Durability.apply(s);
                                     return ok(c, "Set grade " + g.name());
                                 })))
                 .then(Commands.literal("clear").executes(c -> {

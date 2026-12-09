@@ -367,6 +367,7 @@ public final class Grading {
 
     /** As above, with workmanship and cantrip tiers skewed by {@code luck}, and material by where the roll happens. */
     public static GradeData rollData(ItemStack stack, Grade g, RandomSource random, double luck, Context ctx) {
+        if (!Double.isFinite(luck)) luck = 0.0;
         List<GradeData.Rolled> affixes = rollAffixes(stack, g, random);
         String a = g.titled() ? TitleWords.randomFirst(random) : "";
         String b = g.titled() ? TitleWords.randomSecond(random) : "";

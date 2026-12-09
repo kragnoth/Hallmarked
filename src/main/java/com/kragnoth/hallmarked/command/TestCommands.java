@@ -4,6 +4,7 @@ import com.kragnoth.hallmarked.config.HallmarkedConfig;
 import com.kragnoth.hallmarked.grade.Affix;
 import com.kragnoth.hallmarked.grade.Grade;
 import com.kragnoth.hallmarked.grade.GradeData;
+import com.kragnoth.hallmarked.grade.Durability;
 import com.kragnoth.hallmarked.grade.Grading;
 import com.kragnoth.hallmarked.grade.Unique;
 import com.kragnoth.hallmarked.inlay.Inlays;
@@ -142,9 +143,16 @@ final class TestCommands {
                 case "mod" -> s.mod = v;
                 case "category" -> s.category = Category.valueOf(v.toUpperCase(Locale.ROOT));
                 case "source" -> s.source = v;
-                case "luck" -> s.luck = Double.parseDouble(v);
+                case "luck" -> {
+                    s.luck = Double.parseDouble(v);
+                    if (!Double.isFinite(s.luck)) throw new IllegalArgumentException("luck must be a finite number");
+                }
                 case "grade" -> { if (v.equals("pure")) s.pure = true; else s.grade = v; }
-                case "roll" -> s.roll = Math.max(0f, Math.min(1f, Float.parseFloat(v)));
+                case "roll" -> {
+                    float r = Float.parseFloat(v);
+                    if (Float.isNaN(r)) throw new IllegalArgumentException("roll must be a number from 0 to 1");
+                    s.roll = Math.max(0f, Math.min(1f, r));
+                }
                 case "affix" -> s.affixes.add(v);
                 case "unique" -> s.unique = v;
                 case "quality" -> s.quality = v;
@@ -264,7 +272,7 @@ final class TestCommands {
                 if (g == null) throw new IllegalArgumentException("unknown grade '" + s.grade + "'");
             }
             if (Grading.canGrade(stack)) {
-                stack.set(HMRegistries.GRADE.get(), Grading.rollData(stack, g, random));
+                stack.set(HMRegistries.GRADE.get(), Grading.rollData(stack, g, random, luck, ctx));
                 seal(stack, g, s.source);
             }
         } else if (Grading.canGrade(stack)) {
@@ -308,6 +316,7 @@ final class TestCommands {
             else stack.set(HMRegistries.UNAPPRAISED.get(), true);
         }
         Grading.refreshName(stack);
+        Durability.apply(stack); // forced grades skip Grading.grade, which applies it
         return stack;
     }
 

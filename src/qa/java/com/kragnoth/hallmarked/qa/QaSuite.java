@@ -151,6 +151,7 @@ final class QaSuite {
                 base = new BlockPos(0, level.getMaxBuildHeight() - 40, 0);
                 prepareArena();
                 guard("data", "load check", this::dataCounts);
+                guard("work", "1.23 workmanship / cantrips / materials / tooltip", this::v123Tests);
                 guard("fuzz", "generation fuzz", this::generationFuzz);
                 guard("sets", "set tests", this::setTests);
                 guard("smithing", "smithing", this::smithingTest);
@@ -1512,4 +1513,186 @@ final class QaSuite {
         }
         System.out.println("HALLMARKED-QA-DONE bugs=" + bugs.size() + " warns=" + warns.size());
     }
+    // ---- 1.23: workmanship base rolls, merged tooltip, cantrips, materials -------------------------------------
+
+    /** Attribute value the item gives a player in that slot group (player base + the stack's effective modifiers). */
+    private double valueWith(ItemStack st, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attr, EquipmentSlot slot) {
+        AttributeInstance inst = alice.getAttribute(attr);
+        List<AttributeModifier> added = new ArrayList<>();
+        st.forEachModifier(slot, (a, m) -> {
+            if (a.equals(attr) && inst.getModifier(m.id()) == null) { inst.addTransientModifier(m); added.add(m); }
+        });
+        double v = inst.getValue();
+        for (AttributeModifier m : added) inst.removeModifier(m.id());
+        return v;
+    }
+
+    private ItemStack forced(Item item, String grade, double luck, Grading.Context ctx, boolean keepAffixes) {
+        ItemStack st = new ItemStack(item);
+        Grade g = Grading.findGrade(grade);
+        GradeData d = Grading.rollData(st, g, random, luck, ctx);
+        if (!keepAffixes) d = d.withAffixes(List.of());
+        st.set(HMRegistries.GRADE.get(), d);
+        Grading.refreshName(st);
+        return st;
+    }
+
+    private static net.minecraft.world.item.TooltipFlag flag(boolean shift) {
+        return new net.minecraft.world.item.TooltipFlag() {
+            @Override public boolean isAdvanced() { return false; }
+            @Override public boolean isCreative() { return false; }
+            @Override public boolean hasShiftDown() { return shift; }
+        };
+    }
+
+    private List<String> attrLines(ItemStack st, net.minecraft.world.entity.EquipmentSlotGroup group, boolean shift) {
+        List<String> out = new ArrayList<>();
+        var ctx = net.neoforged.neoforge.common.util.AttributeTooltipContext.of(alice, net.minecraft.world.item.Item.TooltipContext.of(level), flag(shift));
+        var map = net.neoforged.neoforge.common.util.AttributeUtil.getSortedModifiers(st, group);
+        net.neoforged.neoforge.common.util.AttributeUtil.applyTextFor(st, c -> out.add((c.getStyle().getColor() == null ? "" : c.getStyle().getColor().serialize() + " ") + c.getString()), map, ctx);
+        return out;
+    }
+
+    private void v123Tests() {
+        var DMG = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
+        var ARMOR = net.minecraft.world.entity.ai.attributes.Attributes.ARMOR;
+        var HP = net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH;
+        Grading.Context here = new Grading.Context(alice, level, alice.position());
+        info("work", "merged attribute tooltips on: " + net.neoforged.neoforge.common.NeoForgeMod.shouldMergeAttributeTooltips());
+
+        // A. base-stat workmanship: plain value vs rolled, per grade; affixes stripped so only workmanship moves it
+        record Case(Item item, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attr, EquipmentSlot slot, String stat) {}
+        List<Case> cases = new ArrayList<>(List.of(
+                new Case(Items.IRON_SWORD, DMG, EquipmentSlot.MAINHAND, "edge"),
+                new Case(Items.STONE_SWORD, DMG, EquipmentSlot.MAINHAND, "edge"),
+                new Case(Items.DIAMOND_AXE, DMG, EquipmentSlot.MAINHAND, "edge"),
+                new Case(Items.IRON_CHESTPLATE, ARMOR, EquipmentSlot.CHEST, "plating"),
+                new Case(Items.DIAMOND_BOOTS, ARMOR, EquipmentSlot.FEET, "plating")));
+        Item knife = BuiltInRegistries.ITEM.get(ResourceLocation.parse("farmersdelight:iron_knife"));
+        if (knife != Items.AIR) cases.add(new Case(knife, DMG, EquipmentSlot.MAINHAND, "edge"));
+        else warn("work", "Farmer's Delight not loaded: modded-weapon case skipped");
+        for (Case c : cases) {
+            double plain = valueWith(new ItemStack(c.item()), c.attr(), c.slot());
+            for (String gr : List.of("shoddy", "common", "gearwrought")) {
+                double lo = 1e9, hi = -1e9; int missing = 0;
+                for (int i = 0; i < 300; i++) {
+                    ItemStack st = forced(c.item(), gr, 0, here, false);
+                    st.remove(HMRegistries.QUALITY.get());
+                    GradeData d = Grading.dataOf(st);
+                    if (d.work().stream().noneMatch(r -> r.affix().endsWith("." + c.stat()))) missing++;
+                    double v = valueWith(st, c.attr(), c.slot());
+                    lo = Math.min(lo, v); hi = Math.max(hi, v);
+                }
+                if (missing > 0) bug("work", id(c.item()) + " " + gr + ": " + missing + "/300 rolled no " + c.stat());
+                if (Math.abs(hi - lo) < 0.05) bug("work", id(c.item()) + " " + gr + ": value never moves (" + lo + ")");
+                info("work", String.format("%-28s %-11s plain %.2f -> rolled %.2f..%.2f", id(c.item()), gr, plain, lo, hi));
+            }
+        }
+
+        // B. what the tooltip shows (NeoForge's own builder; server has no Screen, so shift is faked)
+        for (Item it : List.of(Items.IRON_SWORD, Items.IRON_CHESTPLATE)) {
+            for (String gr : List.of("shoddy", "gearwrought")) {
+                ItemStack st = forced(it, gr, 2, here, true);
+                var group = it == Items.IRON_SWORD ? net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND : net.minecraft.world.entity.EquipmentSlotGroup.CHEST;
+                info("tooltip", st.getHoverName().getString() + "  [" + gr + ", workmanship " + Grading.dataOf(st).workmanship() + "]");
+                for (String l : attrLines(st, group, false)) info("tooltip", "   " + l);
+                info("tooltip", "   -- shift --");
+                for (String l : attrLines(st, group, true)) info("tooltip", "   " + l);
+            }
+        }
+
+        // C. cantrip tiers by luck (Gearwrought, iron chestplate)
+        for (double luck : new double[] {0, 1.0, 2.0}) {
+            int[] tiers = new int[5]; Map<String, Integer> kinds = new TreeMap<>();
+            for (int i = 0; i < 2000; i++) {
+                for (GradeData.Charm c : Grading.rollCantrips(new ItemStack(Items.IRON_CHESTPLATE), Grading.findGrade("gearwrought"), random, luck)) {
+                    tiers[c.level()]++; kinds.merge(c.charm().replaceAll(".*\\.", ""), 1, Integer::sum);
+                }
+            }
+            info("cantrip", String.format("gearwrought chestplate luck %.1f, 2000 items: minor %d major %d epic %d legendary %d; %s", luck, tiers[1], tiers[2], tiers[3], tiers[4], kinds));
+            if (luck < 1.0 && tiers[3] + tiers[4] > 0) bug("cantrip", "Epic/Legendary rolled below their min luck");
+            if (luck >= 2.0 && tiers[4] == 0) bug("cantrip", "no Legendary at luck 2");
+        }
+        info("cantrip", "loaded: " + Grading.CANTRIPS.all().stream().map(c -> c.name().replaceAll(".*\\.", "")).toList());
+        if (net.neoforged.fml.ModList.get().isLoaded("apothic_attributes") && Grading.CANTRIPS.get("hallmarked.cantrip.learning") == null)
+            bug("cantrip", "Apothic Attributes loaded but the learning cantrip isn't");
+
+        // D. cantrips on the player: strongest per group, swap, removal, health clamp
+        GradeData gw = new GradeData("hallmarked.grade.gearwrought", List.of(), "", "");
+        ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
+        chest.set(HMRegistries.GRADE.get(), gw.withCantrips(List.of(new GradeData.Charm("hallmarked.cantrip.vitality", 2))));
+        ItemStack legs = new ItemStack(Items.IRON_LEGGINGS);
+        legs.set(HMRegistries.GRADE.get(), gw.withCantrips(List.of(new GradeData.Charm("hallmarked.cantrip.vitality", 4))));
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.set(HMRegistries.GRADE.get(), gw.withCantrips(List.of(new GradeData.Charm("hallmarked.cantrip.vitality", 4))));
+        var vid = com.kragnoth.hallmarked.grade.Cantrips.id("max_health");
+        java.util.function.Supplier<Double> hpMod = () -> { var m = alice.getAttribute(HP).getModifier(vid); return m == null ? 0.0 : m.amount(); };
+        alice.setItemSlot(EquipmentSlot.MAINHAND, sword); // vitality isn't "on" weapons: must not count
+        alice.setItemSlot(EquipmentSlot.CHEST, chest);
+        com.kragnoth.hallmarked.grade.Cantrips.sync(alice);
+        double a1 = hpMod.get();
+        alice.setItemSlot(EquipmentSlot.LEGS, legs);
+        com.kragnoth.hallmarked.grade.Cantrips.sync(alice);
+        double a2 = hpMod.get();
+        alice.setHealth(alice.getMaxHealth());
+        alice.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+        com.kragnoth.hallmarked.grade.Cantrips.sync(alice);
+        double a3 = hpMod.get(); float hpAfter = alice.getHealth(); float maxAfter = alice.getMaxHealth();
+        alice.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY); alice.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        com.kragnoth.hallmarked.grade.Cantrips.sync(alice);
+        double a4 = hpMod.get();
+        info("cantrip", "vitality on player: Major chest " + a1 + ", + Legendary legs " + a2 + ", legs off " + a3 + " (health " + hpAfter + "/" + maxAfter + "), all off " + a4);
+        if (a1 != 2 || a2 != 5 || a3 != 2 || a4 != 0) bug("cantrip", "vitality best-per-group wrong: " + a1 + "/" + a2 + "/" + a3 + "/" + a4 + " (want 2/5/2/0)");
+        if (hpAfter > maxAfter) bug("cantrip", "health above max after a cantrip came off");
+
+        // E. materials and names
+        ServerLevel nether = server.getLevel(Level.NETHER);
+        record Place(String label, Grading.Context ctx) {}
+        List<Place> places = new ArrayList<>(List.of(
+                new Place("overworld", here),
+                new Place("shipwreck", new Grading.Context(alice, level, alice.position(), ResourceLocation.parse("minecraft:chests/shipwreck_treasure"))),
+                new Place("keep crypt", new Grading.Context(alice, level, alice.position(), ResourceLocation.parse("reality_incursions:chests/castle_keep_crypt"))),
+                new Place("research lab", new Grading.Context(alice, level, alice.position(), ResourceLocation.parse("reality_incursions:chests/research_lab"))),
+                new Place("scavenger", new Grading.Context(alice, level, alice.position(), ResourceLocation.parse("dying_world:chests/scavenger_outpost")))));
+        if (nether != null) places.add(new Place("nether", new Grading.Context(null, nether, alice.position())));
+        for (Item it : List.of(Items.IRON_SWORD, Items.BOW, Items.LEATHER_CHESTPLATE, Items.DIAMOND_PICKAXE, Items.SHIELD)) {
+            for (Place pl : places) {
+                Map<String, Integer> m = new TreeMap<>();
+                for (int i = 0; i < 400; i++) m.merge(Grading.rollMaterial(new ItemStack(it), random, pl.ctx()).replaceAll(".*\\.", "").replace("", ""), 1, Integer::sum);
+                Map<String, Integer> named = new TreeMap<>();
+                m.forEach((k, v) -> named.put(k.isEmpty() ? "(none)" : k, v));
+                info("material", String.format("%-22s %-12s %s", id(it), pl.label(), named));
+            }
+        }
+        for (int i = 0; i < 12; i++) {
+            String gr = List.of("shoddy", "common", "journeyman", "masterwork", "gearwrought").get(i % 5);
+            Item it = List.of(Items.BOW, Items.IRON_SWORD, Items.IRON_HELMET, Items.STONE_AXE).get(i % 4);
+            ItemStack st = forced(it, gr, 2, places.get(i % places.size()).ctx(), true);
+            st.remove(HMRegistries.UNAPPRAISED.get());
+            Grading.refreshName(st);
+            GradeData d = Grading.dataOf(st);
+            info("name", String.format("%-12s wm %2d  %s", gr, d.workmanship(), st.getHoverName().getString()));
+        }
+
+        // F. a real Incursions loot table through the whole loot pipeline
+        for (String t : List.of("reality_incursions:chests/castle_keep_crypt", "reality_incursions:chests/castle_keep_armory", "reality_incursions:chests/pump_station")) {
+            var key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(t));
+            if (!server.reloadableRegistries().getKeys(Registries.LOOT_TABLE).contains(key.location())) { warn("material", t + " not loaded"); continue; }
+            LootTable table = server.reloadableRegistries().getLootTable(key);
+            Map<String, Integer> mats = new TreeMap<>(); Map<String, Integer> cants = new TreeMap<>(); int gear = 0;
+            for (int i = 0; i < 100; i++) {
+                LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(base))
+                        .withParameter(LootContextParams.THIS_ENTITY, alice).withLuck(0).create(LootContextParamSets.CHEST);
+                for (ItemStack s : table.getRandomItems(params)) {
+                    GradeData d = Grading.dataOf(s);
+                    if (d == null) continue;
+                    gear++;
+                    mats.merge(d.material().isEmpty() ? "(none)" : d.material().replaceAll(".*\\.", ""), 1, Integer::sum);
+                    for (GradeData.Charm c : d.cantrips()) cants.merge("tier" + c.level(), 1, Integer::sum);
+                }
+            }
+            info("material", t + " x100: " + gear + " graded pieces; materials " + mats + "; cantrips " + cants);
+        }
+    }
+
 }
