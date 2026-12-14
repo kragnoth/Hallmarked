@@ -19,25 +19,22 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import com.kragnoth.hallmarked.block.AnvilItems;
+import net.neoforged.neoforge.transfer.item.ResourceHandlerSlot;
 
 public class AssayAnvilMenu extends AbstractContainerMenu {
     public static final int EQUIP_X = 56, EQUIP_Y = 23;
     public static final int MAT_X = 56, MAT_Y = 49;
 
     private final ContainerLevelAccess access;
-    private final IItemHandler items;
+    private final AnvilItems items;
     /** [0] = 1 when the server says reforging is possible. Server-authoritative: recipes and data decide. */
     private final ContainerData data;
     private final Level level;
 
     /** Client constructor. */
     public AssayAnvilMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        this(id, inv, buf.readBlockPos(), new ItemStackHandler(2) {
-            @Override public int getSlotLimit(int slot) { return slot == 0 ? 1 : 64; }
-        }, new SimpleContainerData(1));
+        this(id, inv, buf.readBlockPos(), new AnvilItems(), new SimpleContainerData(1));
     }
 
     /** Server constructor. */
@@ -45,15 +42,15 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
         this(id, inv, be.getBlockPos(), be.items(), new SimpleContainerData(1));
     }
 
-    private AssayAnvilMenu(int id, Inventory inv, BlockPos pos, IItemHandler items, ContainerData data) {
+    private AssayAnvilMenu(int id, Inventory inv, BlockPos pos, AnvilItems items, ContainerData data) {
         super(HMRegistries.ASSAY_ANVIL_MENU.get(), id);
         this.level = inv.player.level();
         this.items = items;
         this.data = data;
         this.access = ContainerLevelAccess.create(inv.player.level(), pos);
 
-        addSlot(new SlotItemHandler(items, AssayAnvilBlockEntity.SLOT_EQUIPMENT, EQUIP_X, EQUIP_Y));
-        addSlot(new SlotItemHandler(items, AssayAnvilBlockEntity.SLOT_MATERIAL, MAT_X, MAT_Y));
+        addSlot(new ResourceHandlerSlot(items, items::set, AssayAnvilBlockEntity.SLOT_EQUIPMENT, EQUIP_X, EQUIP_Y));
+        addSlot(new ResourceHandlerSlot(items, items::set, AssayAnvilBlockEntity.SLOT_MATERIAL, MAT_X, MAT_Y));
 
         for (int row = 0; row < 3; row++)
             for (int col = 0; col < 9; col++)
@@ -76,16 +73,16 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
     }
 
     public ItemStack equipment() {
-        return items.getStackInSlot(AssayAnvilBlockEntity.SLOT_EQUIPMENT);
+        return items.stack(AssayAnvilBlockEntity.SLOT_EQUIPMENT);
     }
 
     @Override
     public void broadcastChanges() {
         // Recompute availability on the server before syncing it to the client.
         if (!level.isClientSide()) {
-            ItemStack eq = items.getStackInSlot(0);
+            ItemStack eq = items.stack(0);
             data.set(0, com.kragnoth.hallmarked.grade.Grading.isUnappraised(eq) ? ACTION_APPRAISE
-                    : Reforging.canReforge(level, eq, items.getStackInSlot(1)) ? ACTION_REFORGE : ACTION_NONE);
+                    : Reforging.canReforge(level, eq, items.stack(1)) ? ACTION_REFORGE : ACTION_NONE);
         }
         super.broadcastChanges();
     }
@@ -93,8 +90,8 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
     /** Server side: validate, consume one material, roll a new quality. */
     public void tryReforge(Player player) {
         access.execute((level, p) -> {
-            ItemStack equip = items.getStackInSlot(0);
-            ItemStack mat = items.getStackInSlot(1);
+            ItemStack equip = items.stack(0);
+            ItemStack mat = items.stack(1);
             if (com.kragnoth.hallmarked.grade.Grading.isUnappraised(equip)) {
                 // Appraisal is free: the anvil reads the marks, it doesn't change them.
                 ItemStack revealed = equip.copy();
@@ -115,7 +112,7 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
 
             ItemStack result = equip.copy();
             result.set(HMRegistries.QUALITY.get(), event.getQuality().name());
-            if (event.getCost() > 0) items.extractItem(1, event.getCost(), false);
+            if (event.getCost() > 0) items.shrink(1, event.getCost());
             setEquipment(result);
             level.playSound(null, p, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
             broadcastChanges();
@@ -123,7 +120,7 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
     }
 
     private void setEquipment(ItemStack stack) {
-        if (items instanceof ItemStackHandler h) h.setStackInSlot(0, stack);
+        items.setStack(0, stack);
     }
 
     @Override

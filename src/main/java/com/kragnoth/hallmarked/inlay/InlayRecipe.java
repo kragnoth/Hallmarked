@@ -35,28 +35,51 @@ public class InlayRecipe implements SmithingRecipe {
     // CommonEvents), so these lists come from it: every template / material any inlay names, and every item that
     // counts as equipment. matches() still decides the actual pairing.
 
+    /** One registry scan per data generation instead of one per call (property sets, JEI and slot checks ask often). */
+    private record Slots(int generation,
+                         java.util.Optional<net.minecraft.world.item.crafting.Ingredient> template,
+                         net.minecraft.world.item.crafting.Ingredient base,
+                         java.util.Optional<net.minecraft.world.item.crafting.Ingredient> addition) {}
+
+    private static volatile Slots slots;
+
+    private static Slots slots() {
+        Slots s = slots;
+        int gen = com.kragnoth.hallmarked.grade.DataStore.generation();
+        if (s != null && s.generation() == gen) return s;
+        java.util.List<net.minecraft.world.item.Item> templates = new java.util.ArrayList<>(),
+                bases = new java.util.ArrayList<>(), additions = new java.util.ArrayList<>();
+        for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (item == net.minecraft.world.item.Items.AIR) continue;
+            ItemStack stack = new ItemStack(item);
+            if (Inlays.isTemplate(stack)) templates.add(item);
+            if (Equipment.categoryOf(stack) != null) bases.add(item);
+            if (Inlays.isMaterial(stack)) additions.add(item);
+        }
+        s = new Slots(gen, ofItems(templates),
+                ofItems(bases).orElse(net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.BARRIER)),
+                ofItems(additions));
+        slots = s;
+        return s;
+    }
+
     @Override
     public java.util.Optional<net.minecraft.world.item.crafting.Ingredient> templateIngredient() {
-        return ofItems(net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
-                .filter(item -> Inlays.isTemplate(new ItemStack(item))));
+        return slots().template();
     }
 
     @Override
     public net.minecraft.world.item.crafting.Ingredient baseIngredient() {
-        return ofItems(net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
-                .filter(item -> Equipment.categoryOf(new ItemStack(item)) != null))
-                .orElse(net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.BARRIER));
+        return slots().base();
     }
 
     @Override
     public java.util.Optional<net.minecraft.world.item.crafting.Ingredient> additionIngredient() {
-        return ofItems(net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
-                .filter(item -> Inlays.isMaterial(new ItemStack(item))));
+        return slots().addition();
     }
 
     private static java.util.Optional<net.minecraft.world.item.crafting.Ingredient> ofItems(
-            java.util.stream.Stream<net.minecraft.world.item.Item> items) {
-        java.util.List<net.minecraft.world.item.Item> list = items.filter(i -> i != net.minecraft.world.item.Items.AIR).toList();
+            java.util.List<net.minecraft.world.item.Item> list) {
         return list.isEmpty() ? java.util.Optional.empty()
                 : java.util.Optional.of(net.minecraft.world.item.crafting.Ingredient.of(list.stream()));
     }

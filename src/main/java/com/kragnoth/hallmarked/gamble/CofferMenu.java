@@ -29,6 +29,6 @@ public class CofferMenu extends ChestMenu {
     }
 
     public static boolean fits(ItemStack stack) {
-        return stack.getItem().canFitInsideContainerItems();
+        return stack.canFitInsideContainerItems();
     }
 }

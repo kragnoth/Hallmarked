@@ -1,39 +1,46 @@
 # TODO — 26.1.2 branch
 
-The 26.1.2 branch is currently a **straight port**: it compiles and builds, but in many places it reproduces 1.21.1
-behaviour through shims instead of using 26.1.2's own systems. Before release:
+The native pass is done (see "Done" below). What's left needs a decision or an in-game check.
 
-## 1. Fix deprecations (all are `[removal]`, so they will break on a later NeoForge/JEI)
+## Needs a decision
 
-- [ ] **Item transfer API** — replace `ItemStackHandler` / `IItemHandler` / `SlotItemHandler` with the transfer API
-      (`ResourceHandler<ItemResource>`, `ItemStacksResourceHandler`, `ResourceHandlerSlot`).
-  - `block/AssayAnvilBlockEntity.java` (inventory + insert-only automation view)
-  - `menu/AssayAnvilMenu.java` (slots, quick-move)
-  - Delete `compat/LegacyItemHandlerResource.java` once the anvil uses the transfer API natively.
-- [ ] **JEI** — move off the deprecated `RecipeType` / `RecipeType.create` / `addRecipeCatalyst(ItemStack, …)` /
-      `addIngredients(Ingredient)` to the current `IRecipeType` APIs.
-  - `compat/jei/HallmarkedJeiPlugin.java`, `InlayCategory.java`, `ReforgeCategory.java`
-- [ ] Build with `-Xlint:deprecation` and clear whatever is left.
+- [ ] **Mountebank trades** — still injected by `mixin/VillagerTradesMixin` (VillagerTradesEvent is gone in 26.1).
+      Going fully data-driven (`villager_trade` + `trade_set` JSON per level, profession `tradeSetsByLevel`) is
+      possible, but 26.1's trade sets pick trades uniformly and each trade has one fixed price item, so it would lose:
+      parcel `weight`, the reserved "always" slot, and per-parcel currency/price ranges living in the parcel JSON.
+      Options: keep the mixin (current), or move parcel *offers* to villager_trade data and keep parcel JSON for
+      contents only.
 
-## 2. Full 26.1.2 functionality pass (not just a port)
+## Needs in-game testing
 
-- [ ] **Recipes** — recipes are server-only in 26.1; currently synced to the client by hand (`HMRecipeAccess`,
-      `OnDatapackSyncEvent` / `RecipesReceivedEvent`). Re-check this against vanilla's recipe-display system and
-      decide whether JEI/reforging should use it instead.
-- [ ] **Smithing / inlays** — `InlayRecipe` builds its template/base/addition ingredients dynamically from the item
-      registry to satisfy `RecipePropertySet`. Review for correctness and performance with large modpacks.
-- [ ] **Equipment detection** — `compat/ItemKinds` detects tools/armour/tiers from data components. Verify against
-      modded gear (Curios items, Create/TFMG tools, armour without `Equippable`) and tune.
-- [ ] **Villager trades** — `mixin/VillagerTradesMixin` injects Mountebank trades because `VillagerTradesEvent` was
-      removed. Replace with data-driven trades (`TradeSet` / `VillagerTrade` JSON) and drop the mixin if possible.
-- [ ] **Loot beams / rendering** — `LootBeams` (`SubmitCustomGeometryEvent`, `BeaconRenderer.submitBeaconBeam`) and
-      `AssayAnvilRenderer` (render states) were ported mechanically; check visuals in game.
-- [ ] **Data loaders** — `DataStore`, `Qualities`, `TitleWords` use `SimpleJsonResourceReloadListener<JsonElement>`;
-      move them to real codecs where the JSON shape allows.
-- [ ] **Defaults rebuild command** (`HallmarkedCommands`) — `IModFile.findResource` is gone; now reads
-      `data/hallmarked` from the mod's content roots. Test in dev and from the built jar.
-- [ ] **Pack format** — the rebuild command writes `pack_format: 48` (1.21.1); update it for 26.1.2.
-- [ ] **QA harness** (`src/qa`) — not ported yet (~40 errors); not compiled by `./gradlew build`.
-- [ ] Full in-game test: grading on loot/craft/pickup, reforging, inlays, sets, procs/bleeding, coffer, JEI pages.
+- [ ] Assay Anvil: inventory, hopper/pipe insert (no extract), comparator signal, drops on break, renderer items.
+      Anvils placed in 1.21.1 worlds lose their contents on upgrade (the storage format changed to the transfer API's).
+- [ ] JEI: reforge + inlay pages, Assay Anvil / smithing table shown as crafting stations.
+- [ ] Smithing inlays: template/base/addition slots accept the right items, also after `/reload`.
+- [ ] Spears are graded as weapons.
+- [ ] `/hallmarked defaults rebuild world` (and `kubejs`): from the built jar, and the generated `pack.mcmeta` loads.
+- [ ] Loot beams and Assay Anvil renderer visuals.
+- [ ] QA harness: `./gradlew runQaServer` (now compiles; trade tests sample `MountebankTrades.offersFor`).
 
-See `docs/PORT_26.1.2.md` for what the port changed.
+## Optional
+
+- [ ] Data loaders (`DataStore` + 17 hand-written `parse(JsonObject)` types) → codecs. Only an internal tidy-up;
+      skipped because it's a large rewrite with no player-facing gain and would change JSON error tolerance.
+
+## Done (native pass)
+
+- Assay Anvil on the transfer API: `block/AnvilItems` (`ItemStacksResourceHandler`), `ResourceHandlerSlot` in the
+  menu, insert-only `DelegatingResourceHandler` as the `Capabilities.Item.BLOCK` capability, comparator via
+  `ResourceHandlerUtil`. `LegacyItemHandlerResource` deleted.
+- JEI: `IRecipeType`, `addCraftingStation`, `add(Ingredient)`.
+- Procs damage through `hurtServer` (Entity.hurt deprecated).
+- Coffer uses the NeoForge `IItemStackExtension#canFitInsideContainerItems`.
+- Defaults rebuild writes `min_format` / `max_format` from the running game's data pack version.
+- Inlay smithing ingredients cached per data reload (`DataStore.generation()`) instead of a registry scan per call.
+- `ItemKinds`: 26.1 `#minecraft:spears` count as weapons.
+- QA harness ported to 26.1.2.
+- No `[removal]` warnings left. Remaining `-Xlint:deprecation` hits are Mojang's internal-API markers with no
+  replacement (`Ingredient.items()`, `Enchantment.canEnchant`, `BlockState.rotate`), plus Curios 15's own
+  `IItemHandler` API (suppressed in `CuriosCompat`, which needs its slot order).
+- Recipe client sync (`OnDatapackSyncEvent.sendRecipes` + `RecipesReceivedEvent`) reviewed: that is NeoForge's
+  intended 26.1 path; kept.

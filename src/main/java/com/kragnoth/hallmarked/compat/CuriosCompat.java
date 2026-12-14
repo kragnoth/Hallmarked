@@ -18,6 +18,8 @@ public final class CuriosCompat {
         return Impl.equipped(entity);
     }
 
+    // Curios 15 still hands out its slots as a (removal-deprecated) IItemHandler; nothing else keeps slot order.
+    @SuppressWarnings("removal")
     private static final class Impl {
         static List<ItemStack> equipped(LivingEntity entity) {
             List<ItemStack> out = new ArrayList<>();

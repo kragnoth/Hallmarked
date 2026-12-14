@@ -36,3 +36,12 @@ properties); block-entity contents drop from `preRemoveSideEffects`; NBT through
 
 **Not ported yet:** the QA harness (`src/qa`, `qaServer` run): its villager-trade checks used the removed trade table
 and several test helpers changed API. `./gradlew build` doesn't compile it.
+
+## Native pass (after the straight port)
+
+- Assay Anvil inventory moved to the transfer API (`block/AnvilItems`); the legacy-handler adapter is gone.
+  Anvil contents from 1.21.1 worlds are not migrated (new storage format).
+- JEI moved to `IRecipeType` / crafting stations; procs use `hurtServer`; the defaults-rebuild `pack.mcmeta` uses
+  `min_format`/`max_format` from the running game.
+- Inlay smithing ingredients are cached per data reload; spears count as weapons.
+- QA harness ported. See `TODO.md` for what's left (Mountebank trades decision, in-game checks).

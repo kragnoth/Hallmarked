@@ -23,7 +23,7 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -48,7 +48,7 @@ import net.minecraft.world.item.TooltipFlag;
  * Look up any material in JEI (U) to see what it adds.
  */
 public class InlayCategory implements IRecipeCategory<Inlay> {
-    public static final RecipeType<Inlay> TYPE = RecipeType.create("hallmarked", "inlay", Inlay.class);
+    public static final IRecipeType<Inlay> TYPE = IRecipeType.create(com.kragnoth.hallmarked.Hallmarked.id("inlay"), Inlay.class);
     private static final int W = 150, H = 104;
     private static final int TEXT_X = 2, TEXT_W = W - 4;
     private static final int MAX_EFFECT_LINES = 4, MAX_APPLIES_LINES = 2;
@@ -65,7 +65,7 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
         this.arrow = gui.getRecipeArrow();
     }
 
-    @Override public RecipeType<Inlay> getRecipeType() { return TYPE; }
+    @Override public IRecipeType<Inlay> getRecipeType() { return TYPE; }
     @Override public Component getTitle() { return Component.translatable("jei.hallmarked.inlay"); }
     @Override public IDrawable getIcon() { return icon; }
     @Override public int getWidth() { return W; }
@@ -86,7 +86,7 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
         }
         b.addSlot(RecipeIngredientRole.INPUT, 2, 4).addItemStacks(templates).setStandardSlotBackground();
         b.addSlot(RecipeIngredientRole.INPUT, 20, 4).addItemStacks(bases).setStandardSlotBackground();
-        b.addSlot(RecipeIngredientRole.INPUT, 38, 4).addIngredients(inlay.material()).setStandardSlotBackground();
+        b.addSlot(RecipeIngredientRole.INPUT, 38, 4).add(inlay.material()).setStandardSlotBackground();
         b.addSlot(RecipeIngredientRole.OUTPUT, 98, 4).addItemStacks(outputs).setOutputSlotBackground();
     }
 

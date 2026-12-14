@@ -7,7 +7,7 @@ import java.util.List;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -19,8 +19,8 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 /** Discovered by JEI via the annotation; never class-loaded when JEI is absent. */
 @JeiPlugin
 public class HallmarkedJeiPlugin implements IModPlugin {
-    public static final RecipeType<ReforgeMaterialRecipe> REFORGE =
-            RecipeType.create(Hallmarked.MODID, "reforge_material", ReforgeMaterialRecipe.class);
+    public static final IRecipeType<ReforgeMaterialRecipe> REFORGE =
+            IRecipeType.create(Hallmarked.id("reforge_material"), ReforgeMaterialRecipe.class);
 
     @Override
     public Identifier getPluginUid() {
@@ -55,8 +55,8 @@ public class HallmarkedJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration reg) {
-        reg.addRecipeCatalyst(new ItemStack(HMRegistries.ASSAY_ANVIL_ITEM.get()), REFORGE);
-        reg.addRecipeCatalyst(new ItemStack(net.minecraft.world.item.Items.SMITHING_TABLE), InlayCategory.TYPE);
+        reg.addCraftingStation(REFORGE, HMRegistries.ASSAY_ANVIL_ITEM.get());
+        reg.addCraftingStation(InlayCategory.TYPE, net.minecraft.world.item.Items.SMITHING_TABLE);
     }
 
     /** Teach JEI's smithing category about the single data-driven inlay recipe (shown generically). */

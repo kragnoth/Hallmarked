@@ -62,7 +62,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.item.trading.VillagerTrades;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -276,7 +275,7 @@ final class QaSuite {
 
     private void generationFuzz() {
         List<Item> items = gradeable();
-        List<Identifier> tables = new ArrayList<>(server.reloadableRegistries().getKeys(Registries.LOOT_TABLE));
+        List<Identifier> tables = new ArrayList<>(lootTableIds());
         info("fuzz", items.size() + " gradeable items, " + tables.size() + " loot tables");
         Map<String, Integer> grades = new TreeMap<>();
         int n = 0;
@@ -363,8 +362,9 @@ final class QaSuite {
         if (!codec) return;
         // codec round trips
         try {
-            Tag t = s.save(access);
-            ItemStack back = ItemStack.parse(access, t).orElse(ItemStack.EMPTY);
+            var ops = access.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            Tag t = ItemStack.CODEC.encodeStart(ops, s).getOrThrow();
+            ItemStack back = ItemStack.CODEC.parse(ops, t).result().orElse(ItemStack.EMPTY);
             if (!ItemStack.isSameItemSameComponents(s, back)) bug(area, "NBT round trip changed " + iid);
         } catch (Throwable t) { bug(area, "NBT codec threw " + t + " on " + iid); }
         try {
@@ -426,12 +426,13 @@ final class QaSuite {
             if (net.neoforged.fml.ModList.get().isLoaded("lootjs") && false) bug("reload", "custom grade_loot lost after /reload: " + b);
         }
         // free parcels?
-        var trades = VillagerTrades.TRADES.get(HMRegistries.MOUNTEBANK.get());
-        Villager v = EntityType.VILLAGER.create(level);
-        if (trades != null && v != null) for (var l : trades.get(1)) for (int i = 0; i < 100; i++) {
-            MerchantOffer o = null;
-            try { o = l.getOffer(v, random); } catch (Throwable t) { bug("reload", "listing threw after broken pack: " + t); break; }
-            if (o != null && o.getCostA().isEmpty()) { bug("reload", "parcel with currency air is offered for FREE: " + o.getResult().get(HMRegistries.PARCEL.get())); break; }
+        // 26.1.2: trades come from MountebankTrades.offersFor (VillagerTrades.TRADES is gone).
+        free:
+        for (int i = 0; i < 100; i++) {
+            List<MerchantOffer> offers;
+            try { offers = com.kragnoth.hallmarked.gamble.MountebankTrades.offersFor(1, random); } catch (Throwable t) { bug("reload", "offers threw after broken pack: " + t); break; }
+            for (MerchantOffer o : offers)
+                if (o.getCostA().isEmpty()) { bug("reload", "parcel with currency air is offered for FREE: " + o.getResult().get(HMRegistries.PARCEL.get())); break free; }
         }
         // loot odds luck 1e9 / tier pointing at a missing grade
         for (int i = 0; i < 30; i++) {
@@ -454,7 +455,7 @@ final class QaSuite {
                 ItemStack st = Sets.create(set, p, access);
                 if (st == null) { warn("sets", set.name() + "/" + p.key() + " couldn't be created"); continue; }
                 checkStack("sets", st, true);
-                if (p.fireResistant() && !st.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT)) bug("sets", "fire_resistant not applied " + p.key());
+                if (p.fireResistant() && !st.has(net.minecraft.core.component.DataComponents.DAMAGE_RESISTANT)) bug("sets", "fire_resistant not applied " + p.key());
                 if (p.durability() != null && st.isDamageableItem()) {
                     double mult = Grading.GRADES.get(Sets.SET_GRADE).durability();
                     int expect = (int) Math.round(p.durability() * mult);
@@ -526,7 +527,7 @@ final class QaSuite {
             Sets.syncBonuses(alice);
             if (!setModifiers(alice).isEmpty()) bug("sets", "leftover set modifiers after unequip " + setModifiers(alice).keySet());
             // a mob wearing the whole set: procs/bonuses should be player-only
-            Mob z = EntityType.ZOMBIE.create(level);
+            Mob z = EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             if (z != null) {
                 for (ItemStack st : pieces) z.setItemSlot(slotFor(z, st), st.copy());
                 if (!Sets.activeProcs(z).isEmpty()) bug("sets", "mob gets set procs");
@@ -540,7 +541,7 @@ final class QaSuite {
         // set pieces: tryRoll for every source & base item
         int dressed = 0;
         for (GearSet set : Sets.STORE.all()) for (GearSet.Piece p : set.pieces()) {
-            Item it = BuiltInRegistries.ITEM.get(p.item());
+            Item it = BuiltInRegistries.ITEM.getValue(p.item());
             for (int i = 0; i < 2000 && dressed < 100000; i++) {
                 ItemStack st = new ItemStack(it);
                 if (Sets.tryRoll(st, "crafted", random)) bug("sets", "crafted item became a set piece: " + set.name());
@@ -553,7 +554,7 @@ final class QaSuite {
 
     private Map<String, Double> setModifiers(LivingEntity e) {
         Map<String, Double> out = new TreeMap<>();
-        for (var h : BuiltInRegistries.ATTRIBUTE.holders().toList()) {
+        for (var h : BuiltInRegistries.ATTRIBUTE.listElements().toList()) {
             AttributeInstance inst = e.getAttribute(h);
             if (inst == null) continue;
             for (AttributeModifier m : inst.getModifiers())
@@ -574,7 +575,7 @@ final class QaSuite {
             SmithingRecipeInput in = new SmithingRecipeInput(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), piece, new ItemStack(Items.NETHERITE_INGOT));
             var r = server.getRecipeManager().getRecipeFor(RecipeType.SMITHING, in, level);
             if (r.isEmpty()) continue;
-            ItemStack out = r.get().value().assemble(in, access);
+            ItemStack out = r.get().value().assemble(in);
             tested++;
             boolean keeps = Sets.pieceOf(out) != null;
             clearEquip(alice);
@@ -622,7 +623,7 @@ final class QaSuite {
         if (cont != null) bug("coffer", "hopper can see the coffer as a container: " + cont);
         for (Direction d : Direction.values()) {
             var cap = level.getCapability(Capabilities.Item.BLOCK, pos, d);
-            if (cap != null) bug("coffer", "item handler capability exposed on side " + d + " (slots " + cap.getSlots() + ")");
+            if (cap != null) bug("coffer", "item handler capability exposed on side " + d + " (slots " + cap.size() + ")");
         }
         // piston
         boolean pushable = PistonBaseBlock.isPushable(st, level, pos, Direction.NORTH, true, Direction.NORTH);
@@ -663,7 +664,7 @@ final class QaSuite {
         if (dropped.isEmpty()) bug("coffer", "owner bare-hand break dropped no coffer item (contents lost!) drops=" + drops.stream().map(e -> e.getItem().toString()).toList());
         if (loose > 0) bug("coffer", "contents spilled on break: " + loose + " entities");
         ItemContainerContents cc = dropped.get(net.minecraft.core.component.DataComponents.CONTAINER);
-        long diamonds = cc == null ? 0 : cc.stream().filter(s -> s.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+        long diamonds = cc == null ? 0 : cc.nonEmptyItemCopyStream().filter(s -> s.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
         if (!dropped.isEmpty() && diamonds != 64) bug("coffer", "dropped coffer holds " + diamonds + " diamonds, expected 64");
         if (!dropped.isEmpty() && !dropped.has(HMRegistries.COFFER_OWNER.get())) bug("coffer", "dropped coffer lost its owner");
         drops.forEach(ItemEntity::discard);
@@ -739,7 +740,7 @@ final class QaSuite {
 
     private int countItem(FakePlayer p, Item item) {
         int n = 0;
-        for (ItemStack s : p.getInventory().items) if (s.is(item)) n += s.getCount();
+        for (ItemStack s : p.getInventory().getNonEquipmentItems()) if (s.is(item)) n += s.getCount();
         return n;
     }
 
@@ -917,7 +918,7 @@ final class QaSuite {
         // full inventory open
         Parcel any = Parcel.STORE.all().iterator().next();
         alice.getInventory().clearContent();
-        for (int i = 0; i < alice.getInventory().items.size(); i++) alice.getInventory().items.set(i, new ItemStack(Items.DIRT, 64));
+        for (int i = 0; i < alice.getInventory().getNonEquipmentItems().size(); i++) alice.getInventory().getNonEquipmentItems().set(i, new ItemStack(Items.DIRT, 64));
         ItemStack ps = MountebankTrades.parcelStack(any);
         ps.setCount(16);
         alice.setItemInHand(InteractionHand.MAIN_HAND, ps);
@@ -931,35 +932,40 @@ final class QaSuite {
 
     // ---- villager trades --------------------------------------------------------------------------
 
+    /** 26.1.2: reloadableRegistries().getKeys(LOOT_TABLE) is gone. */
+    private List<Identifier> lootTableIds() {
+        return server.reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().map(k -> k.identifier()).toList();
+    }
+
     private void tradeTests() {
-        var trades = VillagerTrades.TRADES.get(HMRegistries.MOUNTEBANK.get());
-        if (trades == null) { bug("trades", "no trade table for the mountebank"); return; }
-        Villager v = EntityType.VILLAGER.create(level);
-        if (v == null) return;
-        v.moveTo(Vec3.atCenterOf(base.offset(5, 0, 5)));
+        // 26.1.2: no VillagerTrades.TRADES table; sample MountebankTrades.offersFor per level instead.
         for (int lv = 1; lv <= 5; lv++) {
-            var listings = trades.get(lv);
-            if (listings == null || listings.length == 0) { bug("trades", "level " + lv + " has no listings"); continue; }
             Map<String, Integer> seen = new TreeMap<>();
-            int nulls = 0;
-            for (var l : listings) for (int i = 0; i < 200; i++) {
-                MerchantOffer o;
-                try { o = l.getOffer(v, random); } catch (Throwable t) { bug("trades", "listing threw " + t); continue; }
-                if (o == null) { nulls++; continue; }
-                String k = o.getResult().has(HMRegistries.PARCEL.get()) ? o.getResult().get(HMRegistries.PARCEL.get()) : id(o.getResult().getItem());
-                seen.merge(k.replace("hallmarked.parcel.", "") + "<-" + id(o.getCostA().getItem()).replace("minecraft:", "").replace("hallmarked:", ""), 1, Integer::sum);
-                if (o.getCostA().getCount() <= 0 || o.getCostA().getCount() > 64) bug("trades", "bad price " + o.getCostA());
+            int empty = 0;
+            for (int i = 0; i < 200; i++) {
+                List<MerchantOffer> offers;
+                try { offers = com.kragnoth.hallmarked.gamble.MountebankTrades.offersFor(lv, random); } catch (Throwable t) { bug("trades", "offersFor threw " + t); break; }
+                if (offers.isEmpty()) { empty++; continue; }
+                for (MerchantOffer o : offers) {
+                    String k = o.getResult().has(HMRegistries.PARCEL.get()) ? o.getResult().get(HMRegistries.PARCEL.get()) : id(o.getResult().getItem());
+                    seen.merge(k.replace("hallmarked.parcel.", "") + "<-" + id(o.getCostA().getItem()).replace("minecraft:", "").replace("hallmarked:", ""), 1, Integer::sum);
+                    if (o.getCostA().getCount() <= 0 || o.getCostA().getCount() > 64) bug("trades", "bad price " + o.getCostA());
+                }
             }
-            info("trades", "level " + lv + " (" + listings.length + " listings) nulls=" + nulls + " " + seen);
+            if (empty == 200) bug("trades", "level " + lv + " never offers anything");
+            info("trades", "level " + lv + " empty=" + empty + " " + seen);
         }
-        // real villager with the profession: offers populate
-        v.setVillagerData(v.getVillagerData().setProfession(HMRegistries.MOUNTEBANK.get()).setLevel(1));
+        // real villager with the profession: offers populate through VillagerTradesMixin
+        Villager v = EntityType.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (v == null) return;
+        v.snapTo(Vec3.atCenterOf(base.offset(5, 0, 5)));
+        v.setVillagerData(v.getVillagerData().withProfession(HMRegistries.MOUNTEBANK.getDelegate()).withLevel(1));
         try {
             int n1 = v.getOffers().size();
-            var m = net.minecraft.world.entity.npc.Villager.class.getDeclaredMethod("updateTrades");
+            var m = Villager.class.getDeclaredMethod("updateTrades", net.minecraft.server.level.ServerLevel.class);
             m.setAccessible(true);
-            v.setVillagerData(v.getVillagerData().setLevel(2));
-            m.invoke(v);
+            v.setVillagerData(v.getVillagerData().withLevel(2));
+            m.invoke(v, level);
             List<String> names = v.getOffers().stream().map(o -> o.getResult().getOrDefault(HMRegistries.PARCEL.get(), id(o.getResult().getItem()))).toList();
             info("trades", "real villager offers after level 1: " + n1 + ", after level 2: " + names);
             boolean sworn = names.stream().anyMatch(s -> s.contains("sworn"));
@@ -971,7 +977,7 @@ final class QaSuite {
     // ---- loot tables ------------------------------------------------------------------------------
 
     private void lootTests() {
-        List<Identifier> all = new ArrayList<>(server.reloadableRegistries().getKeys(Registries.LOOT_TABLE));
+        List<Identifier> all = new ArrayList<>(lootTableIds());
         List<Identifier> chests = all.stream().filter(r -> r.getPath().startsWith("chests/")).toList();
         int graded = 0, setp = 0, rolls = 0;
         Map<String, Integer> grades = new TreeMap<>();
@@ -999,10 +1005,10 @@ final class QaSuite {
         for (String e : List.of("zombie", "skeleton", "wither_skeleton", "drowned", "piglin_brute", "vindicator", "pillager", "evoker")) {
             var key = ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("entities/" + e));
             LootTable table = server.reloadableRegistries().getLootTable(key);
-            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(Identifier.withDefaultNamespace(e));
-            var ent = type.create(level);
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(e));
+            var ent = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             if (ent == null) continue;
-            ent.moveTo(Vec3.atCenterOf(base));
+            ent.snapTo(Vec3.atCenterOf(base));
             for (int i = 0; i < 20; i++) {
                 try {
                     LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.THIS_ENTITY, ent)
@@ -1019,9 +1025,9 @@ final class QaSuite {
         // mob spawn equipment grading
         int mobGraded = 0;
         for (int i = 0; i < 40; i++) {
-            var z = EntityType.ZOMBIE.create(level);
+            var z = EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             if (z == null) continue;
-            z.moveTo(Vec3.atCenterOf(base.offset(2, 0, 2)));
+            z.snapTo(Vec3.atCenterOf(base.offset(2, 0, 2)));
             z.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
             z.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
             level.addFreshEntity(z);
@@ -1048,7 +1054,7 @@ final class QaSuite {
         info("procs", procAffixes.size() + " affixes with procs: " + procAffixes.stream().map(a -> a.name().replace("hallmarked.affix.", "")).toList());
         // stack everything on two zombies and let them fight
         for (float roll : new float[]{0f, 1f, 1.35f}) {
-            Mob a = EntityType.ZOMBIE.create(level), b = EntityType.SKELETON.create(level);
+            Mob a = EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND), b = EntityType.SKELETON.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             if (a == null || b == null) return;
             a.snapTo(Vec3.atCenterOf(base.offset(6, 0, -6)));
             b.snapTo(Vec3.atCenterOf(base.offset(7, 0, -6)));
@@ -1067,7 +1073,7 @@ final class QaSuite {
                     pair[1].invulnerableTime = 0;
                     damageEvents = 0;
                     final Mob att = pair[0], tgt = pair[1];
-                    guard("procs", "hit roll " + roll, () -> att.doHurtTarget(tgt));
+                    guard("procs", "hit roll " + roll, () -> att.doHurtTarget(level, tgt));
                     maxEvents = Math.max(maxEvents, damageEvents);
                 }
                 for (Mob m : List.of(a, b)) {
@@ -1082,11 +1088,11 @@ final class QaSuite {
             // kill each with the other (reaper, death procs)
             b.setHealth(1);
             b.invulnerableTime = 0;
-            guard("procs", "kill", () -> a.doHurtTarget(b));
+            guard("procs", "kill", () -> a.doHurtTarget(level, b));
             a.discard(); b.discard();
         }
         // player attacker with all proc affixes + a full set with set procs
-        Mob t = EntityType.ZOMBIE.create(level);
+        Mob t = EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (t != null) {
             t.snapTo(Vec3.atCenterOf(base.offset(4, 0, 4)));
             level.addFreshEntity(t);
@@ -1153,7 +1159,7 @@ final class QaSuite {
         info("lootjs", "LootJS loaded: " + lootjs);
         // vanilla gear: every gradeable item from every chest table graded (Iron's rings included)
         int ungraded = 0, total = 0;
-        for (Identifier id : server.reloadableRegistries().getKeys(Registries.LOOT_TABLE)) {
+        for (Identifier id : lootTableIds()) {
             if (!id.getPath().startsWith("chests/")) continue;
             for (ItemStack s : roll(id.toString(), 8, 1)) {
                 if (!Grading.canGrade(s)) continue;
@@ -1187,14 +1193,14 @@ final class QaSuite {
             }
             // removeLoot(ARMOR) on bastion also removes injected set pieces? (set injection runs after LootJS)
             int armor = 0;
-            for (ItemStack s : roll("minecraft:chests/bastion_treasure", 200, 5)) if (s.getItem() instanceof net.minecraft.world.item.ArmorItem) armor++;
+            for (ItemStack s : roll("minecraft:chests/bastion_treasure", 200, 5)) if (com.kragnoth.hallmarked.compat.ItemKinds.isArmor(s)) armor++;
             info("lootjs", "bastion_treasure with removeLoot(ARMOR): " + armor + " armor pieces in 200 rolls (set pieces are added after LootJS)");
             // entity: real kill
             int helmets = 0, gradedHelmets = 0;
             for (int i = 0; i < 10; i++) {
-                var z = EntityType.ZOMBIE.create(level);
+                var z = EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
                 if (z == null) continue;
-                z.moveTo(Vec3.atCenterOf(base.offset(3, 0, 3)));
+                z.snapTo(Vec3.atCenterOf(base.offset(3, 0, 3)));
                 level.addFreshEntity(z);
                 z.hurt(level.damageSources().playerAttack(alice), 10000);
             }
@@ -1205,7 +1211,7 @@ final class QaSuite {
             info("lootjs", "zombie kills: " + helmets + " LootJS helmets, " + gradedHelmets + " graded");
             if (helmets == 0 || gradedHelmets != helmets) bug("lootjs", "entity addLoot: " + helmets + " helmets, " + gradedHelmets + " graded");
             // block: gravel table with block params
-            LootTable gravel = server.reloadableRegistries().getLootTable(net.minecraft.world.level.block.Blocks.GRAVEL.getLootTable());
+            LootTable gravel = server.reloadableRegistries().getLootTable(net.minecraft.world.level.block.Blocks.GRAVEL.getLootTable().orElseThrow());
             int shovels = 0, gradedShovels = 0;
             for (int i = 0; i < 10; i++) {
                 LootParams bp2 = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(base))
@@ -1283,7 +1289,7 @@ final class QaSuite {
                     LootParams.Builder pb = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(base));
                     LootParams lp = switch (t[1]) {
                         case "fishing" -> pb.withParameter(LootContextParams.TOOL, new ItemStack(Items.FISHING_ROD)).withOptionalParameter(LootContextParams.THIS_ENTITY, alice).withLuck(5).create(LootContextParamSets.FISHING);
-                        case "barter" -> { var pig = EntityType.PIGLIN.create(level); yield pb.withParameter(LootContextParams.THIS_ENTITY, pig).create(LootContextParamSets.PIGLIN_BARTER); }
+                        case "barter" -> { var pig = EntityType.PIGLIN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND); yield pb.withParameter(LootContextParams.THIS_ENTITY, pig).create(LootContextParamSets.PIGLIN_BARTER); }
                         case "archaeology" -> pb.withParameter(LootContextParams.TOOL, new ItemStack(Items.BRUSH)).withOptionalParameter(LootContextParams.THIS_ENTITY, alice).create(LootContextParamSets.ARCHAEOLOGY);
                         default -> pb.withParameter(LootContextParams.THIS_ENTITY, alice).create(LootContextParamSets.GIFT);
                     };
@@ -1305,7 +1311,7 @@ final class QaSuite {
         if (net.neoforged.fml.ModList.get().isLoaded("lootr")) {
             try {
                 BlockPos lp = base.offset(-9, 0, 9);
-                var block = BuiltInRegistries.BLOCK.get(Identifier.parse("lootr:lootr_chest"));
+                var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse("lootr:lootr_chest"));
                 level.setBlock(lp, block.defaultBlockState(), 3);
                 var be = level.getBlockEntity(lp);
                 ((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) be)
@@ -1332,7 +1338,7 @@ final class QaSuite {
         }
 
         // real structures placed with /place, chests unpacked by a player
-        CommandSourceStack cs = server.createCommandSourceStack().withSuppressedOutput().withPermission(4);
+        CommandSourceStack cs = server.createCommandSourceStack().withSuppressedOutput().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER);
         int structs = 0, sn = 0, sg = 0, sf = 0;
         String[] structures = {"minecraft:desert_pyramid", "minecraft:jungle_pyramid", "minecraft:shipwreck", "minecraft:pillager_outpost", "minecraft:igloo",
                 "minecraft:ruined_portal", "minecraft:village_plains", "minecraft:mansion", "minecraft:stronghold", "minecraft:mineshaft", "minecraft:ancient_city", "minecraft:trail_ruins"};
@@ -1345,7 +1351,7 @@ final class QaSuite {
                 structs++;
             } catch (Throwable t) { warn("lootjs", "place " + structures[i] + ": " + t.getMessage()); continue; }
             for (int cx = -6; cx <= 6; cx++) for (int cz = -6; cz <= 6; cz++) {
-                var chunk = level.getChunk((at.getX() >> 4) + cx(), (at.getZ() >> 4) + cz());
+                var chunk = level.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
                 for (var be : chunk.getBlockEntities().values()) {
                     if (!(be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity rc) || rc.getLootTable() == null) continue;
                     rc.unpackLootTable(alice);
@@ -1381,7 +1387,7 @@ final class QaSuite {
     private void commandFuzz() {
         CommandDispatcher<CommandSourceStack> d = server.getCommands().getDispatcher();
         alice.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
-        CommandSourceStack src = alice.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        CommandSourceStack src = alice.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER).withSuppressedOutput();
         CommandSourceStack console = server.createCommandSourceStack().withSuppressedOutput();
         List<String> cmds = new ArrayList<>();
         String[] opts = {"", "luck=NaN", "luck=Infinity", "luck=-1e308", "roll=NaN", "roll=-5", "roll=99", "item=minecraft:air", "item=minecraft:stick",
@@ -1433,7 +1439,7 @@ final class QaSuite {
                 // check the held item after item commands
                 ItemStack h = alice.getMainHandItem();
                 if (!h.isEmpty() && Grading.dataOf(h) != null) checkStack("cmd:" + c, h, true);
-                for (ItemStack inv : alice.getInventory().items) if (!inv.isEmpty() && Grading.dataOf(inv) != null) checkStack("cmd:" + c.split(" ")[1], inv, false);
+                for (ItemStack inv : alice.getInventory().getNonEquipmentItems()) if (!inv.isEmpty() && Grading.dataOf(inv) != null) checkStack("cmd:" + c.split(" ")[1], inv, false);
                 alice.getInventory().clearContent();
             }
         }
@@ -1461,16 +1467,16 @@ final class QaSuite {
         // full inventory of graded gear + full set worn
         alice.getInventory().clearContent();
         List<Item> items = gradeable();
-        for (int i = 0; i < alice.getInventory().items.size(); i++) {
+        for (int i = 0; i < alice.getInventory().getNonEquipmentItems().size(); i++) {
             ItemStack s = new ItemStack(items.get(random.nextInt(items.size())));
             Grading.grade(s, "loot", 3, random, new Grading.Context(alice, level, Vec3.atCenterOf(base)));
-            alice.getInventory().items.set(i, s);
+            alice.getInventory().getNonEquipmentItems().set(i, s);
         }
         GearSet set = Sets.STORE.all().iterator().next();
         for (GearSet.Piece p : set.pieces()) { ItemStack s = Sets.create(set, p, access); if (s != null) alice.setItemSlot(slotFor(alice, s), s); }
         int N = 2000;
         long t0 = System.nanoTime();
-        for (int i = 0; i < N; i++) for (ItemStack s : alice.getInventory().items) Marks.of(s);
+        for (int i = 0; i < N; i++) for (ItemStack s : alice.getInventory().getNonEquipmentItems()) Marks.of(s);
         double marks = (System.nanoTime() - t0) / 1e6 / N;
         t0 = System.nanoTime();
         for (int i = 0; i < N; i++) Sets.syncBonuses(alice);
@@ -1484,7 +1490,7 @@ final class QaSuite {
             scan = (System.nanoTime() - t0) / 1e6 / N;
         } catch (Throwable t) { warn("perf", "scanInventory reflect: " + t); }
         t0 = System.nanoTime();
-        for (int i = 0; i < N; i++) for (ItemStack s : alice.getInventory().items) s.getAttributeModifiers();
+        for (int i = 0; i < N; i++) for (ItemStack s : alice.getInventory().getNonEquipmentItems()) s.getAttributeModifiers();
         double attr = (System.nanoTime() - t0) / 1e6 / N;
         info("perf", String.format("per player: Marks.of(36 stacks) %.3f ms, ItemAttributeModifierEvent(36) %.3f ms, syncBonuses %.3f ms, scanInventory %.3f ms (both run every 10 ticks)", marks, attr, sync, scan));
         double perTick = (sync + Math.max(scan, 0)) / 10.0;
@@ -1547,7 +1553,7 @@ final class QaSuite {
 
     private List<String> attrLines(ItemStack st, net.minecraft.world.entity.EquipmentSlotGroup group, boolean shift) {
         List<String> out = new ArrayList<>();
-        var ctx = net.neoforged.neoforge.common.util.AttributeTooltipContext.of(alice, net.minecraft.world.item.Item.TooltipContext.of(level), flag(shift));
+        var ctx = net.neoforged.neoforge.common.util.AttributeTooltipContext.of(alice, net.minecraft.world.item.Item.TooltipContext.of(level), net.minecraft.world.item.component.TooltipDisplay.DEFAULT, flag(shift));
         var map = net.neoforged.neoforge.common.util.AttributeUtil.getSortedModifiers(st, group);
         net.neoforged.neoforge.common.util.AttributeUtil.applyTextFor(st, c -> out.add((c.getStyle().getColor() == null ? "" : c.getStyle().getColor().serialize() + " ") + c.getString()), map, ctx);
         return out;
@@ -1568,7 +1574,7 @@ final class QaSuite {
                 new Case(Items.DIAMOND_AXE, DMG, EquipmentSlot.MAINHAND, "edge"),
                 new Case(Items.IRON_CHESTPLATE, ARMOR, EquipmentSlot.CHEST, "plating"),
                 new Case(Items.DIAMOND_BOOTS, ARMOR, EquipmentSlot.FEET, "plating")));
-        Item knife = BuiltInRegistries.ITEM.get(Identifier.parse("farmersdelight:iron_knife"));
+        Item knife = BuiltInRegistries.ITEM.getValue(Identifier.parse("farmersdelight:iron_knife"));
         if (knife != Items.AIR) cases.add(new Case(knife, DMG, EquipmentSlot.MAINHAND, "edge"));
         else warn("work", "Farmer's Delight not loaded: modded-weapon case skipped");
         for (Case c : cases) {
@@ -1677,7 +1683,7 @@ final class QaSuite {
         // F. a real Incursions loot table through the whole loot pipeline
         for (String t : List.of("reality_incursions:chests/castle_keep_crypt", "reality_incursions:chests/castle_keep_armory", "reality_incursions:chests/pump_station")) {
             var key = ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(t));
-            if (!server.reloadableRegistries().getKeys(Registries.LOOT_TABLE).contains(key.identifier())) { warn("material", t + " not loaded"); continue; }
+            if (!lootTableIds().contains(key.identifier())) { warn("material", t + " not loaded"); continue; }
             LootTable table = server.reloadableRegistries().getLootTable(key);
             Map<String, Integer> mats = new TreeMap<>(); Map<String, Integer> cants = new TreeMap<>(); int gear = 0;
             for (int i = 0; i < 100; i++) {

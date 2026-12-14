@@ -12,7 +12,7 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -35,7 +35,7 @@ public class ReforgeCategory implements IRecipeCategory<ReforgeMaterialRecipe> {
         this.arrow = gui.getRecipeArrow();
     }
 
-    @Override public RecipeType<ReforgeMaterialRecipe> getRecipeType() { return HallmarkedJeiPlugin.REFORGE; }
+    @Override public IRecipeType<ReforgeMaterialRecipe> getRecipeType() { return HallmarkedJeiPlugin.REFORGE; }
     @Override public Component getTitle() { return Component.translatable("jei.hallmarked.reforge"); }
     @Override public IDrawable getIcon() { return icon; }
     @Override public int getWidth() { return W; }

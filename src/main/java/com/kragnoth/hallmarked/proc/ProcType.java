@@ -53,7 +53,7 @@ public enum ProcType {
             ProcEvents.guarded(() -> {
                 for (LivingEntity e : c.other().level().getEntitiesOfClass(LivingEntity.class, c.other().getBoundingBox().inflate(2.5))) {
                     if (e == c.other() || e == c.owner() || !e.isAlive() || friendly(c.owner(), e)) continue;
-                    e.hurt(c.owner().damageSources().mobAttack(c.owner()), splash);
+                    hurt(e, c.owner().damageSources().mobAttack(c.owner()), splash);
                 }
             });
         }
@@ -62,7 +62,7 @@ public enum ProcType {
     REPRISAL("reprisal", Trigger.HURT, null) {
         @Override void fire(Ctx c) {
             float back = (float) (c.damage() * c.power());
-            if (back > 0) ProcEvents.guarded(() -> c.other().hurt(c.owner().damageSources().thorns(c.owner()), back));
+            if (back > 0) ProcEvents.guarded(() -> hurt(c.other(), c.owner().damageSources().thorns(c.owner()), back));
         }
     },
     /** On a kill: heal power hit points. */
@@ -75,14 +75,14 @@ public enum ProcType {
     BACKLASH("backlash", Trigger.HIT, null) {
         @Override void fire(Ctx c) {
             float back = (float) (c.damage() * c.power());
-            if (back > 0) ProcEvents.guarded(() -> c.owner().hurt(c.owner().damageSources().magic(), back));
+            if (back > 0) ProcEvents.guarded(() -> hurt(c.owner(), c.owner().damageSources().magic(), back));
         }
     },
     /** Curse: when the wearer is hurt, they take power × damage more. */
     FESTER("fester", Trigger.HURT, null) {
         @Override void fire(Ctx c) {
             float more = (float) (c.damage() * c.power());
-            if (more > 0) ProcEvents.guarded(() -> c.owner().hurt(c.owner().damageSources().magic(), more));
+            if (more > 0) ProcEvents.guarded(() -> hurt(c.owner(), c.owner().damageSources().magic(), more));
         }
     },
     /** Curse: each hit drains power points of hunger exhaustion from a player wielder. */
@@ -106,6 +106,11 @@ public enum ProcType {
      * @param damage   damage dealt (HIT) or taken (HURT); the victim's max health for KILL
      * @param melee    HIT came from a direct melee strike
      */
+    /** 26.1: Entity.hurt is deprecated; damage goes through hurtServer on the server level. */
+    private static void hurt(LivingEntity target, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (target.level() instanceof net.minecraft.server.level.ServerLevel level) target.hurtServer(level, source, amount);
+    }
+
     public record Ctx(LivingEntity owner, LivingEntity other, float damage, boolean melee, double power, int duration) {}
 
     private final String id;

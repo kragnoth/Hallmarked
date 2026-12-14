@@ -63,8 +63,8 @@ public class AssayAnvilRenderer implements BlockEntityRenderer<AssayAnvilBlockEn
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
 
-        draw(be, be.items().getStackInSlot(AssayAnvilBlockEntity.SLOT_EQUIPMENT), -0.12, 0.05, 200F, pose, buffers, light, overlay);
-        draw(be, be.items().getStackInSlot(AssayAnvilBlockEntity.SLOT_MATERIAL), 0.26, -0.2, 35F, pose, buffers, light, overlay);
+        draw(be, be.items().stack(AssayAnvilBlockEntity.SLOT_EQUIPMENT), -0.12, 0.05, 200F, pose, buffers, light, overlay);
+        draw(be, be.items().stack(AssayAnvilBlockEntity.SLOT_MATERIAL), 0.26, -0.2, 35F, pose, buffers, light, overlay);
 
         pose.popPose();
     }

@@ -11,7 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.util.Mth;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -19,59 +18,41 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jspecify.annotations.Nullable;
 
 public class AssayAnvilBlockEntity extends BlockEntity implements MenuProvider {
     public static final int SLOT_EQUIPMENT = 0;
     public static final int SLOT_MATERIAL = 1;
 
-    private final ItemStackHandler items = new ItemStackHandler(2) {
+    private final AnvilItems items = new AnvilItems() {
         @Override
-        protected void onContentsChanged(int slot) {
+        protected void onContentsChanged(int index, ItemStack previous) {
             setChanged();
             if (level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
             }
         }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return slot == SLOT_EQUIPMENT ? 1 : 64;
-        }
     };
 
-    /** Automation view: hoppers/pipes may insert into either slot but never extract (keeps the station a sink). */
-    private final IItemHandler automation = new IItemHandler() {
-        @Override public int getSlots() { return items.getSlots(); }
-        @Override public ItemStack getStackInSlot(int slot) { return items.getStackInSlot(slot); }
-        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) { return items.insertItem(slot, stack, simulate); }
-        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) { return ItemStack.EMPTY; }
-        @Override public int getSlotLimit(int slot) { return items.getSlotLimit(slot); }
-        @Override public boolean isItemValid(int slot, ItemStack stack) { return items.isItemValid(slot, stack); }
-    };
+    private final ResourceHandler<ItemResource> automation = items.insertOnly();
 
     public AssayAnvilBlockEntity(BlockPos pos, BlockState state) {
         super(HMRegistries.ASSAY_ANVIL_BE.get(), pos, state);
     }
 
-    public ItemStackHandler items() {
+    public AnvilItems items() {
         return items;
     }
 
-    public IItemHandler automationHandler() {
+    public ResourceHandler<ItemResource> automationHandler() {
         return automation;
     }
 
     public int comparatorSignal() {
-        float fill = 0;
-        for (int i = 0; i < items.getSlots(); i++) {
-            ItemStack s = items.getStackInSlot(i);
-            if (!s.isEmpty()) fill += s.getCount() / (float) Math.min(items.getSlotLimit(i), s.getMaxStackSize());
-        }
-        fill /= items.getSlots();
-        return Mth.floor(fill * 14.0F) + (fill > 0 ? 1 : 0);
+        return ResourceHandlerUtil.getRedstoneSignalFromResourceHandler(items);
     }
 
     @Override
@@ -90,8 +71,8 @@ public class AssayAnvilBlockEntity extends BlockEntity implements MenuProvider {
     @Override
     public void preRemoveSideEffects(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         if (level != null)
-            for (int i = 0; i < items.getSlots(); i++)
-                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), items.getStackInSlot(i));
+            for (int i = 0; i < items.size(); i++)
+                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), items.stack(i));
     }
 
     // Client sync so the renderer can show the items on top.

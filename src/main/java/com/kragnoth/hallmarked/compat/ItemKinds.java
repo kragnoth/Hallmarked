@@ -25,7 +25,7 @@ import net.minecraft.world.item.equipment.Equippable;
 /**
  * What 1.21.1's TieredItem / Tiers / ArmorItem / Equipable told us, read from 26.1.2's data components.
  * <ul>
- * <li>Tool or weapon: the vanilla tool item tags, or a {@code tool} / {@code weapon} component.</li>
+ * <li>Tool or weapon: the vanilla tool item tags (26.1 spears included), or a {@code tool} / {@code weapon} component.</li>
  * <li>Vanilla tool tier (old {@code Tiers} name: wood, stone, copper, iron, diamond, gold, netherite): the
  * {@code repairable} tag equals that {@link ToolMaterial}'s repair tag.</li>
  * <li>Armor: {@code equippable} in a head / chest / legs / feet slot with an armor attribute (elytra, pumpkins and
@@ -50,13 +50,13 @@ public final class ItemKinds {
 
 	/** Old {@code instanceof TieredItem}: swords and digging tools (tags or tool / weapon components). */
 	public static boolean isTool(ItemStack stack) {
-		return stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(ItemTags.PICKAXES)
-			|| stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.HOES)
+		return stack.is(ItemTags.SWORDS) || stack.is(ItemTags.SPEARS) || stack.is(ItemTags.AXES)
+			|| stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.HOES)
 			|| (stack.has(DataComponents.TOOL) || stack.has(DataComponents.WEAPON)) && stack.has(DataComponents.REPAIRABLE);
 	}
 
 	public static boolean isSwordLike(ItemStack stack) {
-		return stack.is(ItemTags.SWORDS) || stack.has(DataComponents.WEAPON) && !isDigger(stack);
+		return stack.is(ItemTags.SWORDS) || stack.is(ItemTags.SPEARS) || stack.has(DataComponents.WEAPON) && !isDigger(stack);
 	}
 
 	/** Old {@code instanceof DiggerItem}. */

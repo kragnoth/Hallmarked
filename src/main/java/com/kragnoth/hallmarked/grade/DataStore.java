@@ -31,6 +31,12 @@ public final class DataStore<T> {
     private final Function<T, String> nameOf;
     private final Function<T, JsonObject> sourceOf;
     private volatile Map<String, T> byName = Map.of();
+    /** Bumped whenever any store's contents change (reload or sync); lets derived caches know they are stale. */
+    private static final java.util.concurrent.atomic.AtomicInteger GENERATION = new java.util.concurrent.atomic.AtomicInteger();
+
+    public static int generation() {
+        return GENERATION.get();
+    }
 
     public DataStore(String folder, BiFunction<Identifier, JsonObject, T> parser,
                      Function<T, String> nameOf, Function<T, JsonObject> sourceOf) {
@@ -56,6 +62,7 @@ public final class DataStore<T> {
             map.put(nameOf.apply(t), t);
         }
         byName = java.util.Collections.unmodifiableMap(map); // keep load order (Map.copyOf scrambles it per JVM)
+        GENERATION.incrementAndGet();
     }
 
     public SimpleJsonResourceReloadListener<JsonElement> loader() {

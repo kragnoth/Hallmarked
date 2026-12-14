@@ -102,14 +102,17 @@ public final class HallmarkedCommands {
                 Path meta = packRoot.resolve("pack.mcmeta");
                 if (!Files.exists(meta)) {
                     Files.createDirectories(packRoot);
+                    // 26.1: pack_format alone is gone for new packs; declare min/max_format from the running game.
+                    int fmt = net.minecraft.SharedConstants.getCurrentVersion().packVersion(net.minecraft.server.packs.PackType.SERVER_DATA).major();
                     Files.writeString(meta, """
                             {
                               "pack": {
-                                "pack_format": 48,
-                                "description": "Hallmarked defaults (editable)"
+                                "description": "Hallmarked defaults (editable)",
+                                "min_format": %d,
+                                "max_format": %d
                               }
                             }
-                            """, StandardCharsets.UTF_8);
+                            """.formatted(fmt, fmt), StandardCharsets.UTF_8);
                 }
             }
         } catch (IOException e) {
