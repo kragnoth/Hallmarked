@@ -20,8 +20,9 @@ bites you every time you strike the undead, or a helmet whose stats run past the
 | Expert | Banded Strongbox | 18-28 + 2 gold | anything | +1.5 | 20 % | 12 % | 5 % |
 | Master | Nameless Reliquary | 32-48 + 1 diamond | anything | +3 | 30 % | 20 % | 12 % |
 
-Each villager level offers two parcels picked from that level's list, weighted; a parcel with `"always": true` is
-guaranteed one of the two slots at its level. `"currency"` sets what the price is paid in (default emerald).
+Each villager level offers two trades from that level's list. At Apprentice those are the Sworn Parcel and one
+bundle (Arms or Harness, rolled when the offer is made), so the Sworn Parcel is always on offer. Novice also buys
+Smith's Scrap (6 for an emerald).
 
 * **Grades** roll with the grades' `"gamble"` weights (Shoddy 14, Common 30, Journeyman 30, Masterwork 20,
   Gearwrought 6) plus the parcel's luck. Material tier caps still apply. A parcel item is never Unappraised: the parcel
@@ -65,14 +66,34 @@ Curses are affixes with `"type": "curse"`. Procs take an optional `"target"` ent
 (or a blessing) that only triggers against, say, `#minecraft:arthropod`.
 
 ## Parcel format
-`data/<namespace>/parcels/*.json`:
+`data/<namespace>/parcels/*.json` says what's inside:
 
 ```json
-{ "level": 4, "weight": 10, "color": "yellow", "price": { "min": 18, "max": 28 },
-  "second_cost": { "item": "minecraft:gold_ingot", "count": 2 },
+{ "color": "yellow",
   "categories": ["tool", "bow", "shield", "armor", "bauble"],
-  "luck": 1.5, "quality_chance": 0.6, "curse_chance": 0.2, "exceptional_chance": 0.12, "set_chance": 0.05,
-  "max_uses": 3, "xp": 15 }
+  "luck": 1.5, "quality_chance": 0.6, "curse_chance": 0.2, "exceptional_chance": 0.12, "set_chance": 0.05 }
 ```
+
+## Mountebank trades
+How parcels are sold is vanilla 26.1 villager trade data, so any datapack tool that edits villager trades works here.
+
+* `data/hallmarked/villager_trade/mountebank/*.json`: one trade each (price, second cost, uses, xp). The parcel comes
+  from the `hallmarked:set_parcel` loot function, which picks one of its `parcels` by weight:
+
+  ```json
+  { "wants": { "id": "minecraft:emerald", "count": { "type": "minecraft:uniform", "min": 18, "max": 28 } },
+    "additional_wants": { "id": "minecraft:gold_ingot", "count": 2 },
+    "gives": { "id": "hallmarked:parcel" },
+    "given_item_modifiers": [ { "function": "hallmarked:set_parcel",
+                                "parcels": [ { "parcel": "hallmarked:banded_strongbox", "weight": 10 } ] } ],
+    "max_uses": 3, "xp": 15, "reputation_discount": 0.05 }
+  ```
+* `data/hallmarked/tags/villager_trade/mountebank/level_1.json` .. `level_5.json`: which trades each level can offer.
+* `data/hallmarked/trade_set/mountebank/level_1.json` .. `level_5.json`: how many (`"amount": 2`). Trades are picked
+  without repeats, so to guarantee a trade, keep the level's tag no bigger than the amount (or roll several parcels
+  inside one trade, as the Apprentice bundle does).
+
+`set_parcel` works in ordinary loot tables too. A parcel it can't find makes the trade drop out instead of selling an
+empty parcel.
 
 Test with `/hallmarked parcel give <parcel> [count]`.

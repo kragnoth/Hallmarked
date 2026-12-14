@@ -2,15 +2,6 @@
 
 The native pass is done (see "Done" below). What's left needs a decision or an in-game check.
 
-## Needs a decision
-
-- [ ] **Mountebank trades** — still injected by `mixin/VillagerTradesMixin` (VillagerTradesEvent is gone in 26.1).
-      Going fully data-driven (`villager_trade` + `trade_set` JSON per level, profession `tradeSetsByLevel`) is
-      possible, but 26.1's trade sets pick trades uniformly and each trade has one fixed price item, so it would lose:
-      parcel `weight`, the reserved "always" slot, and per-parcel currency/price ranges living in the parcel JSON.
-      Options: keep the mixin (current), or move parcel *offers* to villager_trade data and keep parcel JSON for
-      contents only.
-
 ## Needs in-game testing
 
 - [ ] Assay Anvil: inventory, hopper/pipe insert (no extract), comparator signal, drops on break, renderer items.
@@ -20,7 +11,9 @@ The native pass is done (see "Done" below). What's left needs a decision or an i
 - [ ] Spears are graded as weapons.
 - [ ] `/hallmarked defaults rebuild world` (and `kubejs`): from the built jar, and the generated `pack.mcmeta` loads.
 - [ ] Loot beams and Assay Anvil renderer visuals.
-- [ ] QA harness: `./gradlew runQaServer` (now compiles; trade tests sample `MountebankTrades.offersFor`).
+- [ ] Mountebank trades (now data): each level offers its trades; Apprentice always has the Sworn Parcel + an
+      Arms/Harness bundle; Novice buys scrap. Watch the log on world load for `villager_trade` / `trade_set` errors.
+- [ ] QA harness: `./gradlew runQaServer` (now compiles; trade tests sample the trade-set data).
 
 ## Optional
 
@@ -42,5 +35,9 @@ The native pass is done (see "Done" below). What's left needs a decision or an i
 - No `[removal]` warnings left. Remaining `-Xlint:deprecation` hits are Mojang's internal-API markers with no
   replacement (`Ingredient.items()`, `Enchantment.canEnchant`, `BlockState.rotate`), plus Curios 15's own
   `IItemHandler` API (suppressed in `CuriosCompat`, which needs its slot order).
+- Mountebank trades are vanilla data: `villager_trade/mountebank/*`, `#hallmarked:mountebank/level_N` tags,
+  `trade_set/mountebank/level_N`, with the new `hallmarked:set_parcel` loot function (weighted). The profession
+  points at the trade sets; `VillagerTradesMixin` is gone. Parcel JSON now only describes contents (old trade keys
+  are ignored with a warning). Documented in `docs/GAMBLING.md`; included in `/hallmarked defaults rebuild`.
 - Recipe client sync (`OnDatapackSyncEvent.sendRecipes` + `RecipesReceivedEvent`) reviewed: that is NeoForge's
   intended 26.1 path; kept.

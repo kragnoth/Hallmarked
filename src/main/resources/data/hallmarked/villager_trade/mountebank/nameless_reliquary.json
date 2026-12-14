@@ -1,0 +1,31 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": {
+      "type": "minecraft:uniform",
+      "min": 32.0,
+      "max": 48.0
+    }
+  },
+  "additional_wants": {
+    "id": "minecraft:diamond",
+    "count": 1
+  },
+  "gives": {
+    "id": "hallmarked:parcel"
+  },
+  "given_item_modifiers": [
+    {
+      "function": "hallmarked:set_parcel",
+      "parcels": [
+        {
+          "parcel": "hallmarked:nameless_reliquary",
+          "weight": 10
+        }
+      ]
+    }
+  ],
+  "max_uses": 2,
+  "xp": 25,
+  "reputation_discount": 0.05
+}

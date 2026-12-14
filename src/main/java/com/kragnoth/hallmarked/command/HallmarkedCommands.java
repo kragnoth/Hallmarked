@@ -35,7 +35,8 @@ public final class HallmarkedCommands {
 
     /** Folders under data/hallmarked/ that make up the editable defaults. */
     private static final List<String> FOLDERS = List.of(
-            "qualities", "grades", "affixes", "fusions", "workmanship", "charms", "cantrips", "materials", "titles", "loot_modifiers", "recipe/reforge", "recipe/inlay", "inlays", "uniques", "quality_conversions", "item_tiers", "loot_odds", "parcels", "sets", "tempering", "regions", "loot_table/inject", "tags/item");
+            "qualities", "grades", "affixes", "fusions", "workmanship", "charms", "cantrips", "materials", "titles", "loot_modifiers", "recipe/reforge", "recipe/inlay", "inlays", "uniques", "quality_conversions", "item_tiers", "loot_odds", "parcels", "sets", "tempering", "regions", "loot_table/inject", "tags/item",
+            "villager_trade/mountebank", "tags/villager_trade/mountebank", "trade_set/mountebank");
 
     private enum Target { WORLD, KUBEJS }
 

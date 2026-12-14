@@ -1,0 +1,31 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": {
+      "type": "minecraft:uniform",
+      "min": 6.0,
+      "max": 10.0
+    }
+  },
+  "gives": {
+    "id": "hallmarked:parcel"
+  },
+  "given_item_modifiers": [
+    {
+      "function": "hallmarked:set_parcel",
+      "parcels": [
+        {
+          "parcel": "hallmarked:bundle_of_arms",
+          "weight": 10
+        },
+        {
+          "parcel": "hallmarked:bundle_of_harness",
+          "weight": 10
+        }
+      ]
+    }
+  ],
+  "max_uses": 4,
+  "xp": 5,
+  "reputation_discount": 0.05
+}

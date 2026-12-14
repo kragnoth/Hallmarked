@@ -49,6 +49,8 @@ public final class HMRegistries {
     public static final DeferredRegister<Attribute> ATTRIBUTES = DeferredRegister.create(Registries.ATTRIBUTE, Hallmarked.MODID);
     public static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Hallmarked.MODID);
+    public static final DeferredRegister<MapCodec<? extends net.minecraft.world.level.storage.loot.functions.LootItemFunction>> LOOT_FUNCTIONS =
+            DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, Hallmarked.MODID);
     public static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
             DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, Hallmarked.MODID);
     public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, Hallmarked.MODID);
@@ -156,6 +158,8 @@ public final class HMRegistries {
                     .persistent(Codec.STRING)
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8));
 
+    public static final DeferredHolder<MapCodec<? extends net.minecraft.world.level.storage.loot.functions.LootItemFunction>, MapCodec<com.kragnoth.hallmarked.gamble.SetParcelFunction>> SET_PARCEL =
+            LOOT_FUNCTIONS.register("set_parcel", () -> com.kragnoth.hallmarked.gamble.SetParcelFunction.CODEC);
     public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<GradeLootModifier>> GRADE_LOOT =
             LOOT_MODIFIERS.register("grade_loot", () -> GradeLootModifier.CODEC);
 
@@ -211,13 +215,13 @@ public final class HMRegistries {
             POI_TYPES.register("mountebank_coffer", () -> new net.minecraft.world.entity.ai.village.poi.PoiType(
                     com.google.common.collect.ImmutableSet.copyOf(MOUNTEBANK_COFFER.get().getStateDefinition().getPossibleStates()), 1, 1));
     public static final DeferredHolder<net.minecraft.world.entity.npc.villager.VillagerProfession, net.minecraft.world.entity.npc.villager.VillagerProfession> MOUNTEBANK =
-            // 26.1.2: the name is a component; no trade sets (VillagerTradesMixin adds the parcel offers).
+            // 26.1.2: the name is a component; offers are data (trade_set hallmarked:mountebank/level_1..5).
             PROFESSIONS.register("mountebank", () -> new net.minecraft.world.entity.npc.villager.VillagerProfession(
                     Component.translatable("entity.minecraft.villager.hallmarked.mountebank"),
                     h -> h.is(MOUNTEBANK_POI.getKey()), h -> h.is(MOUNTEBANK_POI.getKey()),
                     com.google.common.collect.ImmutableSet.of(), com.google.common.collect.ImmutableSet.of(),
                     net.minecraft.sounds.SoundEvents.VILLAGER_WORK_CARTOGRAPHER,
-                    it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap()));
+                    mountebankTradeSets()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.kragnoth.hallmarked.gamble.CofferBlockEntity>> MOUNTEBANK_COFFER_BE =
             BLOCK_ENTITIES.register("mountebank_coffer",
@@ -256,6 +260,7 @@ public final class HMRegistries {
         POI_TYPES.register(modBus);
         PROFESSIONS.register(modBus);
         LOOT_MODIFIERS.register(modBus);
+        LOOT_FUNCTIONS.register(modBus);
         EFFECTS.register(modBus);
         RECIPE_TYPES.register(modBus);
         RECIPE_SERIALIZERS.register(modBus);
@@ -272,5 +277,12 @@ public final class HMRegistries {
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Item.BLOCK, ASSAY_ANVIL_BE.get(),
                 (be, side) -> be.automationHandler());
+    }
+
+    private static it.unimi.dsi.fastutil.ints.Int2ObjectMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>> mountebankTradeSets() {
+        var map = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.trading.TradeSet>>();
+        for (int level = 1; level <= 5; level++)
+            map.put(level, net.minecraft.resources.ResourceKey.create(Registries.TRADE_SET, Hallmarked.id("mountebank/level_" + level)));
+        return map;
     }
 }

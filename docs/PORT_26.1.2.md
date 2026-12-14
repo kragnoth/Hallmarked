@@ -24,8 +24,8 @@ keep the grade / quality stamp).
 (converted); Hallmarked parses inlay / unique ingredients with registry-aware ops so tags work. Item definition files
 added under `assets/hallmarked/items/`. Reload listeners are registered with ids (AddServerReloadListenersEvent).
 
-**Mountebank trades:** 26.1 removed VillagerTradesEvent (vanilla trades are data now). A Villager mixin
-(`VillagerTradesMixin`) builds the Mountebank's offers from the parcel JSON exactly as before.
+**Mountebank trades:** 26.1 removed VillagerTradesEvent (vanilla trades are data now). The straight port used a
+Villager mixin; the native pass replaced it with villager_trade / trade_set data (below).
 
 **Client:** Assay Anvil renderer and screen on the 26.1 render / GUI pipeline; loot beams drawn from
 SubmitCustomGeometryEvent (no frustum culling there, the beam range still limits them); name tags via
@@ -44,4 +44,6 @@ and several test helpers changed API. `./gradlew build` doesn't compile it.
 - JEI moved to `IRecipeType` / crafting stations; procs use `hurtServer`; the defaults-rebuild `pack.mcmeta` uses
   `min_format`/`max_format` from the running game.
 - Inlay smithing ingredients are cached per data reload; spears count as weapons.
-- QA harness ported. See `TODO.md` for what's left (Mountebank trades decision, in-game checks).
+- Mountebank trades moved to vanilla villager_trade / trade_set data with a `hallmarked:set_parcel` loot function;
+  the trade mixin is gone and parcel JSON only describes contents (see `docs/GAMBLING.md`).
+- QA harness ported. See `TODO.md` for the in-game checks.

@@ -1,0 +1,23 @@
+{
+  "wants": {
+    "id": "hallmarked:mountebank_token",
+    "count": 2
+  },
+  "gives": {
+    "id": "hallmarked:parcel"
+  },
+  "given_item_modifiers": [
+    {
+      "function": "hallmarked:set_parcel",
+      "parcels": [
+        {
+          "parcel": "hallmarked:sworn_parcel",
+          "weight": 10
+        }
+      ]
+    }
+  ],
+  "max_uses": 4,
+  "xp": 5,
+  "reputation_discount": 0.05
+}

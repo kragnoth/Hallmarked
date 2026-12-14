@@ -253,7 +253,6 @@ final class QaSuite {
         // parcels
         for (Parcel p : Parcel.STORE.all()) {
             if (p.categories().isEmpty()) warn("data", p.name() + " has no categories");
-            if (p.level() < 1 || p.level() > 5) bug("data", p.name() + " level out of range " + p.level());
         }
     }
 
@@ -426,14 +425,16 @@ final class QaSuite {
             if (net.neoforged.fml.ModList.get().isLoaded("lootjs") && false) bug("reload", "custom grade_loot lost after /reload: " + b);
         }
         // free parcels?
-        // 26.1.2: trades come from MountebankTrades.offersFor (VillagerTrades.TRADES is gone).
+        // 26.1.2: offers are villager_trade data; every trade of every level, a few times each.
+        Villager tv = EntityType.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         free:
-        for (int i = 0; i < 100; i++) {
+        for (int lv = 1; tv != null && lv <= 5; lv++) for (int i = 0; i < 20; i++) {
             List<MerchantOffer> offers;
-            try { offers = com.kragnoth.hallmarked.gamble.MountebankTrades.offersFor(1, random); } catch (Throwable t) { bug("reload", "offers threw after broken pack: " + t); break; }
+            try { offers = poolOffers(lv, tv); } catch (Throwable t) { bug("reload", "trade threw after broken pack: " + t); break free; }
             for (MerchantOffer o : offers)
-                if (o.getCostA().isEmpty()) { bug("reload", "parcel with currency air is offered for FREE: " + o.getResult().get(HMRegistries.PARCEL.get())); break free; }
+                if (o.getCostA().isEmpty()) { bug("reload", "parcel offered for FREE: " + o.getResult().get(HMRegistries.PARCEL.get())); break free; }
         }
+        if (tv != null) tv.discard();
         // loot odds luck 1e9 / tier pointing at a missing grade
         for (int i = 0; i < 30; i++) {
             ItemStack st = new ItemStack(Items.DIAMOND_SWORD);
@@ -840,8 +841,12 @@ final class QaSuite {
         alice.getInventory().clearContent();
 
         // token loop: piece -> token; 2 tokens -> sworn parcel -> piece
-        Parcel sworn = Parcel.STORE.all().stream().filter(p -> p.currency() == HMRegistries.MOUNTEBANK_TOKEN.get()).findFirst().orElse(null);
-        if (sworn != null) info("sell", "token loop: 1 piece -> 1 token, " + sworn.name() + " costs " + sworn.priceMin() + "-" + sworn.priceMax() + " tokens -> 1 piece (net loss, no loop)");
+        Villager sv = EntityType.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        MerchantOffer sworn = sv == null ? null : poolOffers(2, sv).stream()
+                .filter(o -> o.getCostA().is(HMRegistries.MOUNTEBANK_TOKEN.get())).findFirst().orElse(null);
+        if (sv != null) sv.discard();
+        if (sworn != null) info("sell", "token loop: 1 piece -> 1 token, " + sworn.getResult().get(HMRegistries.PARCEL.get()) + " costs " + sworn.getCostA().getCount() + " tokens -> 1 piece (net loss, no loop)");
+        else bug("sell", "no token-priced parcel at Apprentice");
 
         // salvage values: set grade salvage vs sell
         Grade sg = Grading.GRADES.get(Sets.SET_GRADE);
@@ -896,11 +901,12 @@ final class QaSuite {
                 if (Gamble.isExceptional(s)) exc++;
                 sellSum += sellValue(s);
             }
-            double price = (p.priceMin() + p.priceMax()) / 2.0;
+            double[] pr = parcelPrices().getOrDefault(p.name(), new double[]{0, 0});
+            double price = pr[0];
             double ev = sellSum / (double) N;
-            String cur = id(p.currency());
-            info("gamble", String.format("%s lvl%d: null=%d sets=%d curses=%d exceptional=%d misfit-affixes=%d | resale EV %.2f emeralds vs price %.1f %s %s",
-                    p.name(), p.level(), nulls, sets, curses, exc, misfit, ev, price, cur, grades));
+            String cur = pr[1] == 1 ? "minecraft:emerald" : pr[1] == 2 ? "other" : "not sold";
+            info("gamble", String.format("%s: null=%d sets=%d curses=%d exceptional=%d misfit-affixes=%d | resale EV %.2f emeralds vs price %.1f %s %s",
+                    p.name(), nulls, sets, curses, exc, misfit, ev, price, cur, grades));
             if (nulls > 0) warn("gamble", p.name() + " returned null " + nulls + "/" + N + " (\"empty\" parcel, emeralds lost?)");
             if (misfit > 0) bug("gamble", p.name() + " rolled " + misfit + " affixes that don't fit the item");
             if (cur.equals("minecraft:emerald") && ev >= price * 0.9) bug("gamble", p.name() + " resale EV " + ev + " >= 90% of price " + price + " (emerald loop risk)");
@@ -937,14 +943,59 @@ final class QaSuite {
         return server.reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().map(k -> k.identifier()).toList();
     }
 
+    private Map<String, double[]> parcelPrices;
+
+    /** Parcel name -> {average price, 1 = emeralds / 2 = other currency}, sampled from the Mountebank trade data. */
+    private Map<String, double[]> parcelPrices() {
+        if (parcelPrices != null) return parcelPrices;
+        Map<String, double[]> sum = new HashMap<>();
+        Villager v = EntityType.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (v != null) {
+            for (int lv = 1; lv <= 5; lv++) for (int i = 0; i < 100; i++) for (MerchantOffer o : poolOffers(lv, v)) {
+                String name = o.getResult().get(HMRegistries.PARCEL.get());
+                if (name == null) continue;
+                double[] acc = sum.computeIfAbsent(name, k -> new double[3]);
+                acc[0] += o.getCostA().getCount();
+                acc[1]++;
+                if (!o.getCostA().is(Items.EMERALD)) acc[2] = 1;
+            }
+            v.discard();
+        }
+        parcelPrices = new HashMap<>();
+        sum.forEach((k, acc) -> parcelPrices.put(k, new double[]{acc[0] / acc[1], acc[2] == 1 ? 2 : 1}));
+        return parcelPrices;
+    }
+
+    /** One offer from every trade in a Mountebank level's trade set (26.1.2: villager_trade / trade_set data). */
+    private List<MerchantOffer> poolOffers(int lv, Villager v) {
+        var key = net.minecraft.resources.ResourceKey.create(Registries.TRADE_SET, com.kragnoth.hallmarked.Hallmarked.id("mountebank/level_" + lv));
+        var set = server.registryAccess().lookupOrThrow(Registries.TRADE_SET).getOptional(key);
+        if (set.isEmpty()) { bug("trades", "missing trade set " + key.identifier()); return List.of(); }
+        var ctx = new net.minecraft.world.level.storage.loot.LootContext.Builder(
+                new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, v.position())
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, v)
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ADDITIONAL_COST_COMPONENT_ALLOWED, net.minecraft.util.Unit.INSTANCE)
+                        .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VILLAGER_TRADE))
+                .create(java.util.Optional.empty());
+        List<MerchantOffer> out = new ArrayList<>();
+        for (var t : set.get().getTrades()) {
+            MerchantOffer o = t.value().getOffer(ctx);
+            if (o != null) out.add(o);
+        }
+        return out;
+    }
+
     private void tradeTests() {
-        // 26.1.2: no VillagerTrades.TRADES table; sample MountebankTrades.offersFor per level instead.
+        Villager v = EntityType.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (v == null) return;
+        v.snapTo(Vec3.atCenterOf(base.offset(5, 0, 5)));
         for (int lv = 1; lv <= 5; lv++) {
             Map<String, Integer> seen = new TreeMap<>();
             int empty = 0;
             for (int i = 0; i < 200; i++) {
                 List<MerchantOffer> offers;
-                try { offers = com.kragnoth.hallmarked.gamble.MountebankTrades.offersFor(lv, random); } catch (Throwable t) { bug("trades", "offersFor threw " + t); break; }
+                try { offers = poolOffers(lv, v); } catch (Throwable t) { bug("trades", "trade threw " + t); break; }
                 if (offers.isEmpty()) { empty++; continue; }
                 for (MerchantOffer o : offers) {
                     String k = o.getResult().has(HMRegistries.PARCEL.get()) ? o.getResult().get(HMRegistries.PARCEL.get()) : id(o.getResult().getItem());
@@ -955,10 +1006,7 @@ final class QaSuite {
             if (empty == 200) bug("trades", "level " + lv + " never offers anything");
             info("trades", "level " + lv + " empty=" + empty + " " + seen);
         }
-        // real villager with the profession: offers populate through VillagerTradesMixin
-        Villager v = EntityType.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-        if (v == null) return;
-        v.snapTo(Vec3.atCenterOf(base.offset(5, 0, 5)));
+        // real villager with the profession: vanilla updateTrades reads hallmarked:mountebank/level_N
         v.setVillagerData(v.getVillagerData().withProfession(HMRegistries.MOUNTEBANK.getDelegate()).withLevel(1));
         try {
             int n1 = v.getOffers().size();
