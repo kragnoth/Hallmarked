@@ -140,7 +140,7 @@ public record GearSet(String name, ChatFormatting color, Map<String, Double> cha
                 JsonObject eo = ee.getAsJsonObject();
                 Strict.warnUnknownKeys(id, eo, Set.of("effect", "amplifier"), "Set effect in");
                 net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
-                        .getHolder(Identifier.parse(GsonHelper.getAsString(eo, "effect")))
+                        .get(Identifier.parse(GsonHelper.getAsString(eo, "effect")))
                         .ifPresent(h -> effects.add(new Effect(h, Math.max(0, Math.min(9, GsonHelper.getAsInt(eo, "amplifier", 0))))));
             }
             bonuses.add(new Bonus(Math.max(1, GsonHelper.getAsInt(b, "pieces", 1)), GsonHelper.getAsBoolean(b, "per_piece", false),

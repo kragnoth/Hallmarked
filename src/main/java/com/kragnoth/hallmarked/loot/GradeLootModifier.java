@@ -30,8 +30,8 @@ public class GradeLootModifier extends LootModifier {
 
     private final String source;
 
-    public GradeLootModifier(LootItemCondition[] conditions, String source) {
-        super(conditions);
+    public GradeLootModifier(LootItemCondition[] conditions, int priority, String source) {
+        super(conditions, priority);
         this.source = source;
     }
 

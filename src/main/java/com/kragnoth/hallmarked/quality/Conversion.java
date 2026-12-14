@@ -39,7 +39,7 @@ public record Conversion(String name, String role, Identifier from, Identifier t
         if (!role.equals("weapon") && !role.equals("digger")) throw new IllegalArgumentException("role must be weapon or digger");
         Identifier from = Identifier.parse(GsonHelper.getAsString(json, "from"));
         Identifier to = Identifier.parse(GsonHelper.getAsString(json, "to"));
-        if (BuiltInRegistries.ATTRIBUTE.getHolder(to).isEmpty()) throw new IllegalArgumentException("unknown attribute " + to);
+        if (BuiltInRegistries.ATTRIBUTE.get(to).isEmpty()) throw new IllegalArgumentException("unknown attribute " + to);
         AttributeModifier.Operation op = json.has("operation") ? Strict.operation(GsonHelper.getAsString(json, "operation")) : null;
         JsonObject source = json.deepCopy();
         source.addProperty("name", name);
@@ -48,7 +48,7 @@ public record Conversion(String name, String role, Identifier from, Identifier t
     }
 
     public Holder<Attribute> target() {
-        return BuiltInRegistries.ATTRIBUTE.getHolder(to).orElseThrow();
+        return BuiltInRegistries.ATTRIBUTE.get(to).orElseThrow();
     }
 
     /** "weapon", "digger", or null when the item isn't exactly one of them (axes, bows, armor, unknown tools). */

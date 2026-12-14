@@ -376,7 +376,7 @@ final class TestCommands {
 
     static LiteralArgumentBuilder<CommandSourceStack> lootBarrelCommand() {
         SuggestionProvider<CommandSourceStack> tables = (c, b) ->
-                SharedSuggestionProvider.suggestResource(c.getSource().getServer().reloadableRegistries().getKeys(Registries.LOOT_TABLE), b);
+                SharedSuggestionProvider.suggestResource(c.getSource().getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().map(k -> k.identifier()).toList(), b);
         return Commands.literal("lootbarrel")
                 .executes(c -> lootBarrel(c, ""))
                 .then(Commands.literal("table")
@@ -435,7 +435,7 @@ final class TestCommands {
 
     /** A barrel carrying a real loot table: it rolls (through every loot modifier) when first opened. */
     private static int tableBarrel(CommandContext<CommandSourceStack> c, Identifier table) throws CommandSyntaxException {
-        if (!c.getSource().getServer().reloadableRegistries().getKeys(Registries.LOOT_TABLE).contains(table)) {
+        if (!c.getSource().getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().map(k -> k.identifier()).toList().contains(table)) {
             return fail(c, "Unknown loot table " + table);
         }
         BarrelBlockEntity be = placeBarrel(c);
@@ -449,7 +449,7 @@ final class TestCommands {
     static LiteralArgumentBuilder<CommandSourceStack> championCommand() {
         SuggestionProvider<CommandSourceStack> mobs = (c, b) -> SharedSuggestionProvider.suggestResource(
                 BuiltInRegistries.ENTITY_TYPE.keySet().stream().filter(id -> {
-                    EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.get(id);
+                    EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.getValue(id);
                     return t.canSummon() && t.getCategory() != net.minecraft.world.entity.MobCategory.MISC;
                 }), b);
         return Commands.literal("champion")
@@ -533,7 +533,7 @@ final class TestCommands {
                         .then(Commands.argument("luck", DoubleArgumentType.doubleArg(-1024, 1024))
                                 .executes(c -> odds(c, StringArgumentType.getString(c, "source"), DoubleArgumentType.getDouble(c, "luck"), null))
                                 .then(Commands.argument("table", IdentifierArgument.id()).suggests((c, b) ->
-                                                SharedSuggestionProvider.suggestResource(c.getSource().getServer().reloadableRegistries().getKeys(Registries.LOOT_TABLE), b))
+                                                SharedSuggestionProvider.suggestResource(c.getSource().getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().map(k -> k.identifier()).toList(), b))
                                         .executes(c -> odds(c, StringArgumentType.getString(c, "source"), DoubleArgumentType.getDouble(c, "luck"),
                                                 IdentifierArgument.getId(c, "table"))))));
     }

@@ -74,7 +74,7 @@ public final class ClientEvents {
                 var owner = stack.get(HMRegistries.COFFER_OWNER.get());
                 if (owner != null) {
                     long stacks = stack.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER,
-                            net.minecraft.world.item.component.ItemContainerContents.EMPTY).nonEmptyStream().count();
+                            net.minecraft.world.item.component.ItemContainerContents.EMPTY).nonEmptyItemCopyStream().count();
                     e.getToolTip().add(Component.translatable("tooltip.hallmarked.coffer.packed", owner.name(), stacks).withStyle(ChatFormatting.GOLD));
                 }
                 e.getToolTip().add(Component.translatable("tooltip.hallmarked.coffer").withStyle(ChatFormatting.GRAY));
@@ -102,7 +102,7 @@ public final class ClientEvents {
             List<Component> block = new ArrayList<>();
             boolean advanced = e.getFlags().isAdvanced();
             // Compact by default (names only); hold Shift for the full stat blocks.
-            if (!net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
+            if (!net.minecraft.client.Minecraft.getInstance().hasShiftDown()) {
                 compact(block, stack, qualityName, grade, inlays, sealed);
                 insert(e, stack, grade, block);
                 return;
@@ -400,7 +400,7 @@ public final class ClientEvents {
         private static Component enchantmentName(net.minecraft.resources.Identifier id) {
             var level = net.minecraft.client.Minecraft.getInstance().level;
             if (level != null) {
-                var holder = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getHolder(id);
+                var holder = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).get(id);
                 if (holder.isPresent()) return holder.get().value().description();
             }
             return Component.translatable("enchantment." + id.getNamespace() + "." + id.getPath());

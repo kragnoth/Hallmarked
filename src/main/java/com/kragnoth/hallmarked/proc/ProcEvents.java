@@ -85,7 +85,7 @@ public final class ProcEvents {
 
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent.Post event) {
-        if (firing || event.getNewDamage() <= 0) return;
+        if (firing || event.getHealthDamage() <= 0) return;
         LivingEntity target = event.getEntity();
         if (target.level().isClientSide()) return;
         var src = event.getSource();
@@ -93,11 +93,11 @@ public final class ProcEvents {
         // HIT: the attacker's gear
         if (src.getEntity() instanceof LivingEntity attacker && attacker != target && enabledFor(attacker) && target.isAlive()) {
             boolean melee = src.getDirectEntity() == attacker;
-            run(procsOf(attacker, ProcType.Trigger.HIT), attacker, target, event.getNewDamage(), melee);
+            run(procsOf(attacker, ProcType.Trigger.HIT), attacker, target, event.getHealthDamage(), melee);
         }
         // HURT: the victim's gear
         if (src.getEntity() instanceof LivingEntity attacker && attacker != target && enabledFor(target)) {
-            run(procsOf(target, ProcType.Trigger.HURT), target, attacker, event.getNewDamage(), false);
+            run(procsOf(target, ProcType.Trigger.HURT), target, attacker, event.getHealthDamage(), false);
         }
     }
 

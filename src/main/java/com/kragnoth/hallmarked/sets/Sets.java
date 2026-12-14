@@ -33,7 +33,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
@@ -85,16 +85,21 @@ public final class Sets {
         if (piece.dye() != null) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(piece.dye()));
         if (piece.baseColor() != null) stack.set(DataComponents.BASE_COLOR, piece.baseColor());
         if (piece.glint()) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        if (piece.fireResistant()) stack.set(DataComponents.DAMAGE_RESISTANT,
-                new net.minecraft.world.item.component.DamageResistant(net.minecraft.tags.DamageTypeTags.IS_FIRE));
+        if (piece.fireResistant()) {
+            // 26.1.2: DamageResistant holds a resolved HolderSet (vanilla Properties.fireResistant does the same)
+            var acc = access != null ? access : ServerLifecycleHooks.getCurrentServer() != null
+                    ? ServerLifecycleHooks.getCurrentServer().registryAccess() : null;
+            if (acc != null) stack.set(DataComponents.DAMAGE_RESISTANT, new net.minecraft.world.item.component.DamageResistant(
+                    acc.lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(net.minecraft.tags.DamageTypeTags.IS_FIRE)));
+        }
         if (!piece.baseStats().isEmpty()) stack.set(DataComponents.ATTRIBUTE_MODIFIERS, baseModifiers(stack, piece.baseStats()));
         if (piece.trimPattern() != null && piece.trimMaterial() != null) {
             if (access == null && ServerLifecycleHooks.getCurrentServer() != null) access = ServerLifecycleHooks.getCurrentServer().registryAccess();
             if (access != null) {
-                var pattern = access.lookupOrThrow(Registries.TRIM_PATTERN).getHolder(ResourceKey.create(Registries.TRIM_PATTERN, piece.trimPattern()));
-                var material = access.lookupOrThrow(Registries.TRIM_MATERIAL).getHolder(ResourceKey.create(Registries.TRIM_MATERIAL, piece.trimMaterial()));
+                var pattern = access.lookupOrThrow(Registries.TRIM_PATTERN).get(ResourceKey.create(Registries.TRIM_PATTERN, piece.trimPattern()));
+                var material = access.lookupOrThrow(Registries.TRIM_MATERIAL).get(ResourceKey.create(Registries.TRIM_MATERIAL, piece.trimMaterial()));
                 if (pattern.isPresent() && material.isPresent()) {
-                    stack.set(DataComponents.TRIM, new ArmorTrim(material.get(), pattern.get(), false));
+                    stack.set(DataComponents.TRIM, new ArmorTrim(material.get(), pattern.get()));
                 }
             }
         }
@@ -109,9 +114,17 @@ public final class Sets {
     private static net.minecraft.world.item.component.ItemAttributeModifiers baseModifiers(ItemStack stack, Map<String, Double> stats) {
         var b = net.minecraft.world.item.component.ItemAttributeModifiers.builder();
         var ADD = AttributeModifier.Operation.ADD_VALUE;
-        if (stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor) {
-            var group = net.minecraft.world.entity.EquipmentSlotGroup.bySlot(armor.getEquipmentSlot());
-            Identifier id = Identifier.withDefaultNamespace("armor." + armor.getType().getName());
+        var armorSlot = com.kragnoth.hallmarked.compat.ItemKinds.armorSlot(stack);
+        if (armorSlot != null) {
+            // 26.1.2: no ArmorItem; vanilla's armor modifier ids are "armor.<helmet|chestplate|leggings|boots>"
+            var group = net.minecraft.world.entity.EquipmentSlotGroup.bySlot(armorSlot);
+            String piece = switch (armorSlot) {
+                case HEAD -> "helmet";
+                case CHEST -> "chestplate";
+                case LEGS -> "leggings";
+                default -> "boots";
+            };
+            Identifier id = Identifier.withDefaultNamespace("armor." + piece);
             stats.forEach((k, v) -> {
                 switch (k) {
                     case "armor" -> b.add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, new AttributeModifier(id, v, ADD), group);
@@ -318,7 +331,7 @@ public final class Sets {
                 }
             }
         }
-        for (var attrHolder : BuiltInRegistries.ATTRIBUTE.holders().toList()) {
+        for (var attrHolder : BuiltInRegistries.ATTRIBUTE.listElements().toList()) {
             AttributeInstance inst = player.getAttribute(attrHolder);
             if (inst == null) continue;
             for (AttributeModifier mod : List.copyOf(inst.getModifiers())) {

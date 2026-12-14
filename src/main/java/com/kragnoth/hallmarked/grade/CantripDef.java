@@ -45,7 +45,7 @@ public record CantripDef(String name, String group, Identifier attributeId, Attr
     }
 
     public Optional<Holder.Reference<Attribute>> attribute() {
-        return BuiltInRegistries.ATTRIBUTE.getHolder(attributeId);
+        return BuiltInRegistries.ATTRIBUTE.get(attributeId);
     }
 
     public boolean fits(net.minecraft.world.item.ItemStack stack) {
@@ -76,7 +76,7 @@ public record CantripDef(String name, String group, Identifier attributeId, Attr
             else forTools.add(f.getAsString().toLowerCase(Locale.ROOT));
         }
         Identifier attr = Identifier.parse(GsonHelper.getAsString(json, "attribute").toLowerCase(Locale.ROOT));
-        if (BuiltInRegistries.ATTRIBUTE.getHolder(attr).isEmpty()) throw new IllegalArgumentException("unknown attribute " + attr);
+        if (BuiltInRegistries.ATTRIBUTE.get(attr).isEmpty()) throw new IllegalArgumentException("unknown attribute " + attr);
         JsonObject source = json.deepCopy();
         source.addProperty("name", name);
         return new CantripDef(name, GsonHelper.getAsString(json, "group", name), attr,

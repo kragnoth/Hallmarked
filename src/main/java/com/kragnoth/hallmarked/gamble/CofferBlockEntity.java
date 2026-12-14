@@ -54,7 +54,7 @@ public class CofferBlockEntity extends BlockEntity {
 
     public void setOwner(Player player) {
         owner = player.getUUID();
-        ownerName = player.getGameProfile().getName();
+        ownerName = player.getGameProfile().name();
         setChanged();
     }
 

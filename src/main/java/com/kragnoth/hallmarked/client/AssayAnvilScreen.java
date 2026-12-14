@@ -1,5 +1,6 @@
 package com.kragnoth.hallmarked.client;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.kragnoth.hallmarked.Hallmarked;
 import com.kragnoth.hallmarked.menu.AssayAnvilMenu;
 import com.kragnoth.hallmarked.network.ReforgePayload;
@@ -16,9 +17,7 @@ public class AssayAnvilScreen extends AbstractContainerScreen<AssayAnvilMenu> {
     private static final int HAMMER_X = 104, HAMMER_Y = 34, HAMMER_SIZE = 20;
 
     public AssayAnvilScreen(AssayAnvilMenu menu, Inventory inv, Component title) {
-        super(menu, inv, title);
-        imageWidth = 176;
-        imageHeight = 166;
+        super(menu, inv, title, 176, 166); // 26.1.2: image size is final, set through the constructor
         inventoryLabelY = imageHeight - 94;
     }
 

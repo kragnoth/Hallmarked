@@ -31,18 +31,18 @@ import org.jspecify.annotations.Nullable;
  * Grades may be given by short id ("masterwork") or full name. All filters are optional except {@code items}.
  * An item with no grade counts as Common for min/max checks.
  */
-public record GradedIngredient(Ingredient items, Optional<String> minGrade, Optional<String> maxGrade,
+public record GradedIngredient(Ingredient base, Optional<String> minGrade, Optional<String> maxGrade,
                                Optional<String> quality) implements ICustomIngredient {
 
     public static final MapCodec<GradedIngredient> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Ingredient.CODEC.fieldOf("items").forGetter(GradedIngredient::items),
+            Ingredient.CODEC.fieldOf("items").forGetter(GradedIngredient::base),
             Codec.STRING.optionalFieldOf("min_grade").forGetter(GradedIngredient::minGrade),
             Codec.STRING.optionalFieldOf("max_grade").forGetter(GradedIngredient::maxGrade),
             Codec.STRING.optionalFieldOf("quality").forGetter(GradedIngredient::quality)
     ).apply(i, GradedIngredient::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, GradedIngredient> STREAM_CODEC = StreamCodec.composite(
-            Ingredient.CONTENTS_STREAM_CODEC, GradedIngredient::items,
+            Ingredient.CONTENTS_STREAM_CODEC, GradedIngredient::base,
             ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), GradedIngredient::minGrade,
             ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), GradedIngredient::maxGrade,
             ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), GradedIngredient::quality,
@@ -50,7 +50,7 @@ public record GradedIngredient(Ingredient items, Optional<String> minGrade, Opti
 
     @Override
     public boolean test(ItemStack stack) {
-        if (!items.test(stack)) return false;
+        if (!base.test(stack)) return false;
 
         if (quality.isPresent()) {
             String q = stack.get(HMRegistries.QUALITY.get());
@@ -80,7 +80,7 @@ public record GradedIngredient(Ingredient items, Optional<String> minGrade, Opti
     /** 26.1.2: the matching items are holders; the stamped stacks below are only for display. */
     @Override
     public Stream<net.minecraft.core.Holder<net.minecraft.world.item.Item>> items() {
-        return items.items();
+        return base.items();
     }
 
     /** Display stacks are stamped with the minimum grade/quality so JEI / the recipe book show what's required. */
@@ -96,8 +96,8 @@ public record GradedIngredient(Ingredient items, Optional<String> minGrade, Opti
     public Stream<ItemStack> displayStacks() {
         // Stamped by name, not by lookup: NeoForge caches these, possibly before grade data has loaded.
         @Nullable String min = minGrade.map(GradedIngredient::fullGradeName).orElse(null);
-        List<ItemStack> base = List.of(items.items().map(net.minecraft.world.item.ItemStack::new).toArray(net.minecraft.world.item.ItemStack[]::new));
-        return base.stream().map(s -> {
+        List<ItemStack> stacks = base.items().map(ItemStack::new).toList();
+        return stacks.stream().map(s -> {
             ItemStack c = s.copy();
             if (min != null) c.set(HMRegistries.GRADE.get(), new GradeData(min, List.of(), "", ""));
             quality.ifPresent(q -> c.set(HMRegistries.QUALITY.get(), Quality.normalizeName(q)));

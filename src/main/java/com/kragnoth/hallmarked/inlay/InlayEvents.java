@@ -21,7 +21,7 @@ public final class InlayEvents {
      */
     @SubscribeEvent
     public static void onEnchantLevel(GetEnchantmentLevelEvent event) {
-        ItemStack stack = event.getStack();
+        if (!(event.getStack() instanceof ItemStack stack)) return; // 26.1.2: an ItemInstance
         var grade = stack.get(HMRegistries.GRADE.get());
         boolean charms = grade != null && !grade.charms().isEmpty() && !com.kragnoth.hallmarked.grade.Grading.isUnappraised(stack);
         if (!charms && !stack.has(HMRegistries.INLAYS.get()) && !stack.has(HMRegistries.SEALED_INLAY.get()) && !stack.has(HMRegistries.UNIQUE.get())) return;

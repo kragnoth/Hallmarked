@@ -47,7 +47,7 @@ public record WorkStat(String name, int weight, List<String> forTools, Map<Categ
         }
 
         public Optional<Holder.Reference<Attribute>> attribute() {
-            return BuiltInRegistries.ATTRIBUTE.getHolder(attributeId);
+            return BuiltInRegistries.ATTRIBUTE.get(attributeId);
         }
     }
 

@@ -129,8 +129,8 @@ final class TierCommands {
         }
         src.sendSuccess(() -> Component.literal("  Report and a suggested datapack: ")
                 .append(Component.literal(path).withStyle(s -> s.withColor(ChatFormatting.AQUA).withUnderlined(true)
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, path))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Open folder"))))), false);
+                        .withClickEvent(new ClickEvent.OpenFile(path))
+                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Open folder"))))), false);
         return rows.size();
     }
 

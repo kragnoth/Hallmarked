@@ -48,7 +48,7 @@ public record Affix(String name, Type type, int weight, String group, Map<Catego
         }
 
         public Optional<Holder.Reference<Attribute>> attribute() {
-            return BuiltInRegistries.ATTRIBUTE.getHolder(attributeId);
+            return BuiltInRegistries.ATTRIBUTE.get(attributeId);
         }
     }
 

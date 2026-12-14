@@ -181,7 +181,7 @@ public final class Marks {
                         || e.modifier().operation() != AttributeModifier.Operation.ADD_VALUE) continue;
                 double delta = Math.round((dflt + e.modifier().amount()) * (s.factor() - 1.0) * 100.0) / 100.0;
                 if (delta == 0.0) continue;
-                String path = "work/" + e.attribute().unwrapKey().map(k -> k.location().getPath()).orElse("attr").replace('.', '_') + "/" + n++;
+                String path = "work/" + e.attribute().unwrapKey().map(k -> k.identifier().getPath()).orElse("attr").replace('.', '_') + "/" + n++;
                 event.addModifier(e.attribute(), new AttributeModifier(Hallmarked.id(path), delta, AttributeModifier.Operation.ADD_VALUE), e.slot());
             }
         }

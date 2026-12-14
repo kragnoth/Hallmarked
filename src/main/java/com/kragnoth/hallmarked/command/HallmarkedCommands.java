@@ -41,7 +41,7 @@ public final class HallmarkedCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal(Hallmarked.MODID)
-                .requires(s -> s.hasPermission(2))
+                .requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
                 .then(Commands.literal("defaults")
                         .then(Commands.literal("rebuild")
                                 .then(Commands.literal("world").executes(c -> rebuild(c, Target.WORLD)))
@@ -77,7 +77,7 @@ public final class HallmarkedCommands {
 
         Path jarData;
         try {
-            jarData = ModList.get().getModFileById(Hallmarked.MODID).getFile().findResource("data", Hallmarked.MODID);
+            jarData = modDataRoot();
         } catch (Exception e) {
             src.sendFailure(Component.literal("Hallmarked: could not locate the mod's built-in data: " + e.getMessage()));
             return 0;
@@ -128,6 +128,16 @@ public final class HallmarkedCommands {
         }
         src.sendSuccess(() -> Component.literal("Run /reload to apply."), true);
         return w;
+    }
+
+    /** 26.1.2: IModFile.findResource is gone; find data/<modid> in the mod's content roots (a dev folder or the jar). */
+    private static Path modDataRoot() throws IOException {
+        for (Path root : ModList.get().getModFileById(Hallmarked.MODID).getFile().getContents().getContentRoots()) {
+            Path base = Files.isDirectory(root) ? root : java.nio.file.FileSystems.newFileSystem(root).getPath("/");
+            Path data = base.resolve("data").resolve(Hallmarked.MODID);
+            if (Files.isDirectory(data)) return data;
+        }
+        throw new IOException("data/" + Hallmarked.MODID + " not found in the mod file");
     }
 
     /** Copies every regular file under {@code from} to the same relative path under {@code to}. Works across filesystems (jar -> disk). */

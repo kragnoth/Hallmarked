@@ -44,7 +44,7 @@ import net.minecraft.util.GsonHelper;
 public record Grade(String name, ChatFormatting color, int rank, int minAffixes, int maxAffixes,
                     int maxPrefixes, int maxSuffixes, int flaws, float rollMin, float rollMax,
                     boolean titled, boolean hidden, double luckScaling, Map<String, Double> weights,
-                    int inlaySlots, @org.jspecify.annotations.Nullable net.minecraft.network.chat.TextColor inlayTint,
+                    int inlaySlots, net.minecraft.network.chat.@org.jspecify.annotations.Nullable TextColor inlayTint,
                     @org.jspecify.annotations.Nullable Announce announce, boolean beam, boolean champion,
                     int salvage, boolean appraise, double durability, int sell,
                     float workMin, float workMax, double charmLesser, double charmGreater, int charmMax,

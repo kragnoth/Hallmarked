@@ -34,7 +34,7 @@ public record Quality(String name, ChatFormatting color, int weight, Map<Categor
     /** One modifier definition from a quality section. */
     public record Mod(String name, Identifier attributeId, AttributeModifier.Operation operation, double value) {
         public Optional<Holder.Reference<Attribute>> attribute() {
-            return BuiltInRegistries.ATTRIBUTE.getHolder(attributeId);
+            return BuiltInRegistries.ATTRIBUTE.get(attributeId);
         }
     }
 

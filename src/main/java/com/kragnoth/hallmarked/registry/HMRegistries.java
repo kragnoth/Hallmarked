@@ -271,6 +271,6 @@ public final class HMRegistries {
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Item.BLOCK, ASSAY_ANVIL_BE.get(),
-                (be, side) -> be.automationHandler());
+                (be, side) -> new com.kragnoth.hallmarked.compat.LegacyItemHandlerResource(be.automationHandler(), be.items()));
     }
 }

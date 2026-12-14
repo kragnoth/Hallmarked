@@ -151,7 +151,7 @@ public final class CommonEvents {
         com.kragnoth.hallmarked.grade.Cantrips.sync(player);
         var data = player.getPersistentData();
         if (clamped && data.contains(HEALTH_KEY) && player.isAlive()) {
-            float saved = data.getFloat(HEALTH_KEY);
+            float saved = data.getFloatOr(HEALTH_KEY, 0f);
             if (saved > player.getHealth()) player.setHealth(Math.min(saved, player.getMaxHealth()));
         }
     }
@@ -261,7 +261,7 @@ public final class CommonEvents {
         }
 
         // Remove anything of ours that shouldn't be there (or sits on the wrong attribute).
-        BuiltInRegistries.ATTRIBUTE.holders().forEach(holder -> {
+        BuiltInRegistries.ATTRIBUTE.listElements().forEach(holder -> {
             AttributeInstance inst = player.getAttribute(holder);
             if (inst == null) return;
             for (AttributeModifier mod : List.copyOf(inst.getModifiers())) {

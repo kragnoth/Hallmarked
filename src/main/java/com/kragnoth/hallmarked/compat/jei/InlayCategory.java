@@ -219,7 +219,7 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
     private static Component enchantmentName(Identifier id) {
         var level = Minecraft.getInstance().level;
         if (level != null) {
-            var holder = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getHolder(id);
+            var holder = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(id);
             if (holder.isPresent()) return holder.get().value().description();
         }
         return Component.translatable("enchantment." + id.getNamespace() + "." + id.getPath());

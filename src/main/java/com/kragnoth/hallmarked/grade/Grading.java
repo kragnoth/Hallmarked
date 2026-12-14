@@ -83,7 +83,7 @@ public final class Grading {
     /** Where and for whom a roll happens; any field may be null. */
     /** @param table the loot table being rolled, when the item comes from one (for per-table odds) */
     public record Context(@Nullable Player player, @Nullable Level level, @Nullable Vec3 pos,
-                          @Nullable net.minecraft.resources.Identifier table) {
+                          net.minecraft.resources.@Nullable Identifier table) {
         public static final Context NONE = new Context(null, null, null);
 
         public Context(@Nullable Player player, @Nullable Level level, @Nullable Vec3 pos) {
@@ -339,7 +339,7 @@ public final class Grading {
     }
 
     /** Reveals an unappraised item (Assay Anvil): affixes become active, the real name appears, fanfare plays. */
-    public static void appraise(ItemStack stack, @Nullable net.minecraft.server.level.ServerPlayer player) {
+    public static void appraise(ItemStack stack, net.minecraft.server.level.@Nullable ServerPlayer player) {
         stack.remove(HMRegistries.UNAPPRAISED.get());
         refreshName(stack);
         Grade g = gradeOf(stack);
@@ -349,7 +349,7 @@ public final class Grading {
     /** Sound + action bar for the finder; server-wide grades also get a chat line for everyone. */
     public static void announce(net.minecraft.server.level.ServerPlayer player, ItemStack stack, Grade g) {
         Grade.Announce a = g.announce();
-        net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getHolder(a.sound()).ifPresent(sound ->
+        net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(a.sound()).ifPresent(sound ->
                 player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(sound,
                         net.minecraft.sounds.SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), 1.0F, a.pitch(),
                         player.getRandom().nextLong())));
@@ -498,7 +498,7 @@ public final class Grading {
             long total = 0;
             for (CharmDef c : CHARMS.all()) {
                 if (c.weight() <= 0 || !c.fits(stack)) continue;
-                var h = registry.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, c.enchantment()));
+                var h = registry.get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, c.enchantment()));
                 if (h.isEmpty() || !h.get().value().canEnchant(stack)) continue;
                 boolean clash = false;
                 for (var t : taken) {
