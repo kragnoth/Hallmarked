@@ -63,7 +63,7 @@ final class SetCommands {
         }
         int n = 0;
         for (GearSet.Piece piece : pieces) {
-            ItemStack s = Sets.create(set, piece, p.serverLevel().registryAccess());
+            ItemStack s = Sets.create(set, piece, p.level().registryAccess());
             if (s == null) continue;
             if (!p.getInventory().add(s)) p.drop(s, false);
             n++;

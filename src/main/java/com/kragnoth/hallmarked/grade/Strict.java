@@ -7,7 +7,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 /**
@@ -29,7 +29,7 @@ public final class Strict {
     }
 
     /** Warns about keys not in {@code allowed}. Skipped for client-side re-parses of synced data. */
-    public static void warnUnknownKeys(ResourceLocation id, JsonObject json, Set<String> allowed, String what) {
+    public static void warnUnknownKeys(Identifier id, JsonObject json, Set<String> allowed, String what) {
         if (id.getPath().equals("synced")) return;
         for (String key : json.keySet()) {
             if (key.equals("requires_mods") || key.equals("enabled")) continue; // handled by DataStore for every type

@@ -13,7 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -31,7 +31,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
  * {@code values} are Minor, Major, Epic, Legendary. {@code on} lists categories (tool, bow, shield, armor, helmet,
  * chestplate, leggings, boots, bauble); {@code for} narrows tools like an affix's.
  */
-public record CantripDef(String name, String group, ResourceLocation attributeId, AttributeModifier.Operation operation,
+public record CantripDef(String name, String group, Identifier attributeId, AttributeModifier.Operation operation,
                          double[] values, Set<Category> on, List<String> forTools, int weight, JsonObject source)
         implements Sectioned {
 
@@ -53,7 +53,7 @@ public record CantripDef(String name, String group, ResourceLocation attributeId
         return new Affix(name, Affix.Type.PREFIX, weight, name, java.util.Map.of(), List.of(), forTools, source).fits(stack);
     }
 
-    public static CantripDef parse(ResourceLocation id, JsonObject json) {
+    public static CantripDef parse(Identifier id, JsonObject json) {
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".cantrip." + id.getPath().replace('/', '.'));
         Strict.warnUnknownKeys(id, json, Set.of("name", "group", "attribute", "operation", "values", "on", "for", "weight",
                 "requires_mods", "enabled"), "Cantrip");
@@ -75,7 +75,7 @@ public record CantripDef(String name, String group, ResourceLocation attributeId
             if (f.isJsonArray()) for (JsonElement e : f.getAsJsonArray()) forTools.add(e.getAsString().toLowerCase(Locale.ROOT));
             else forTools.add(f.getAsString().toLowerCase(Locale.ROOT));
         }
-        ResourceLocation attr = ResourceLocation.parse(GsonHelper.getAsString(json, "attribute").toLowerCase(Locale.ROOT));
+        Identifier attr = Identifier.parse(GsonHelper.getAsString(json, "attribute").toLowerCase(Locale.ROOT));
         if (BuiltInRegistries.ATTRIBUTE.getHolder(attr).isEmpty()) throw new IllegalArgumentException("unknown attribute " + attr);
         JsonObject source = json.deepCopy();
         source.addProperty("name", name);

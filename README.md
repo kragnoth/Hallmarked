@@ -2,7 +2,7 @@
 
 *Every forged thing bears a mark.*
 
-Hallmarked is a NeoForge 1.21.1 mod that gives weapons, tools, bows, shields, armor and Curios baubles a **quality**,
+Hallmarked is a NeoForge 26.1.2 mod (the `main` branch is the 1.21.1 version) that gives weapons, tools, bows, shields, armor and Curios baubles a **quality**,
 a stamped mark such as *Keen*, *Rusted*, *Masterful*, *Forsaken* or *Ascended* that adds or subtracts attributes.
 It was built for the **Gearwright's Hollow** modpack.
 

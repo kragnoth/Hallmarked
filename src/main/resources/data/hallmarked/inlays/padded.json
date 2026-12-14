@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.padded",
   "group": "padding",
-  "material": {
-    "tag": "c:leathers"
-  },
+  "material": "#c:leathers",
   "armor": {
     "modifiers": [
       {

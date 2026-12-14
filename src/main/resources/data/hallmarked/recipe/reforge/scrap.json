@@ -1,7 +1,5 @@
 {
   "type": "hallmarked:reforge_material",
-  "material": {
-    "item": "hallmarked:smiths_scrap"
-  },
+  "material": "hallmarked:smiths_scrap",
   "cost": 2
 }

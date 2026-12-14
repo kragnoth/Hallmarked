@@ -35,14 +35,14 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
@@ -51,8 +51,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -60,7 +60,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
-import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -100,7 +99,7 @@ final class TestCommands {
     // ---- Options -------------------------------------------------------------------------------
 
     static final class Spec {
-        @Nullable ResourceLocation item;
+        @Nullable Identifier item;
         @Nullable TagKey<Item> tag;
         @Nullable String mod;
         @Nullable Category category;
@@ -137,8 +136,8 @@ final class TestCommands {
             String k = tok.substring(0, eq).toLowerCase(Locale.ROOT), v = tok.substring(eq + 1);
             switch (k) {
                 case "item" -> {
-                    if (v.startsWith("#")) s.tag = TagKey.create(Registries.ITEM, ResourceLocation.parse(v.substring(1)));
-                    else s.item = ResourceLocation.parse(v);
+                    if (v.startsWith("#")) s.tag = TagKey.create(Registries.ITEM, Identifier.parse(v.substring(1)));
+                    else s.item = Identifier.parse(v);
                 }
                 case "mod" -> s.mod = v;
                 case "category" -> s.category = Category.valueOf(v.toUpperCase(Locale.ROOT));
@@ -184,7 +183,7 @@ final class TestCommands {
             case "appraised", "extras" -> Stream.of("true", "false");
             case "roll" -> Stream.of("0", "0.5", "1");
             case "mod" -> net.neoforged.fml.ModList.get().getMods().stream().map(m -> m.getModId());
-            case "item" -> BuiltInRegistries.ITEM.keySet().stream().map(ResourceLocation::toString);
+            case "item" -> BuiltInRegistries.ITEM.keySet().stream().map(Identifier::toString);
             default -> Stream.empty();
         };
         String prefix = key + "=";
@@ -203,7 +202,7 @@ final class TestCommands {
         List<Item> out = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
             if (item == Items.AIR) continue;
-            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            Identifier id = BuiltInRegistries.ITEM.getKey(item);
             if (s.item != null && !s.item.equals(id)) continue;
             if (s.mod != null && !s.mod.equals(id.getNamespace())) continue;
             ItemStack stack = new ItemStack(item);
@@ -245,7 +244,7 @@ final class TestCommands {
 
         ItemStack stack;
         if (unique != null) {
-            ItemStack[] bases = unique.items().getItems();
+            ItemStack[] bases = unique.items().items().map(net.minecraft.world.item.ItemStack::new).toArray(net.minecraft.world.item.ItemStack[]::new);
             if (bases.length == 0) throw new IllegalArgumentException("unique " + unique.name() + " has no base items");
             stack = bases[random.nextInt(bases.length)].copy();
         } else {
@@ -381,8 +380,8 @@ final class TestCommands {
         return Commands.literal("lootbarrel")
                 .executes(c -> lootBarrel(c, ""))
                 .then(Commands.literal("table")
-                        .then(Commands.argument("table", ResourceLocationArgument.id()).suggests(tables)
-                                .executes(c -> tableBarrel(c, ResourceLocationArgument.getId(c, "table")))))
+                        .then(Commands.argument("table", IdentifierArgument.id()).suggests(tables)
+                                .executes(c -> tableBarrel(c, IdentifierArgument.getId(c, "table")))))
                 .then(Commands.argument("options", StringArgumentType.greedyString()).suggests(OPTIONS)
                         .executes(c -> lootBarrel(c, StringArgumentType.getString(c, "options"))));
     }
@@ -390,7 +389,7 @@ final class TestCommands {
     @Nullable
     private static BarrelBlockEntity placeBarrel(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.level();
         Direction facing = p.getDirection();
         BlockPos pos = p.blockPosition().relative(facing);
         if (!level.getBlockState(pos).canBeReplaced()) pos = pos.above();
@@ -435,7 +434,7 @@ final class TestCommands {
     }
 
     /** A barrel carrying a real loot table: it rolls (through every loot modifier) when first opened. */
-    private static int tableBarrel(CommandContext<CommandSourceStack> c, ResourceLocation table) throws CommandSyntaxException {
+    private static int tableBarrel(CommandContext<CommandSourceStack> c, Identifier table) throws CommandSyntaxException {
         if (!c.getSource().getServer().reloadableRegistries().getKeys(Registries.LOOT_TABLE).contains(table)) {
             return fail(c, "Unknown loot table " + table);
         }
@@ -454,10 +453,10 @@ final class TestCommands {
                     return t.canSummon() && t.getCategory() != net.minecraft.world.entity.MobCategory.MISC;
                 }), b);
         return Commands.literal("champion")
-                .then(Commands.argument("entity", ResourceLocationArgument.id()).suggests(mobs)
-                        .executes(c -> champion(c, ResourceLocationArgument.getId(c, "entity"), ""))
+                .then(Commands.argument("entity", IdentifierArgument.id()).suggests(mobs)
+                        .executes(c -> champion(c, IdentifierArgument.getId(c, "entity"), ""))
                         .then(Commands.argument("options", StringArgumentType.greedyString()).suggests(OPTIONS)
-                                .executes(c -> champion(c, ResourceLocationArgument.getId(c, "entity"), StringArgumentType.getString(c, "options")))));
+                                .executes(c -> champion(c, IdentifierArgument.getId(c, "entity"), StringArgumentType.getString(c, "options")))));
     }
 
     /**
@@ -465,12 +464,12 @@ final class TestCommands {
      * piece set to drop. Item filters (item, tag, mod, category) apply to the weapon only; armor is any armor
      * that fits the slot.
      */
-    private static int champion(CommandContext<CommandSourceStack> c, ResourceLocation id, String options) throws CommandSyntaxException {
+    private static int champion(CommandContext<CommandSourceStack> c, Identifier id, String options) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.level();
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
         if (type == null) return fail(c, "Unknown entity " + id);
-        if (!(type.create(level) instanceof Mob mob)) return fail(c, id + " isn't a mob that can hold equipment");
+        if (!(type.create(level, EntitySpawnReason.COMMAND) instanceof Mob mob)) return fail(c, id + " isn't a mob that can hold equipment");
         Spec spec;
         try {
             spec = parse(options.contains("source=") ? options : (options + " source=" + Grading.SOURCE_MOB).trim());
@@ -478,8 +477,8 @@ final class TestCommands {
             return fail(c, e.getMessage());
         }
         Vec3 at = p.position().add(Vec3.directionFromRotation(0, p.getYRot()).scale(3));
-        mob.moveTo(at.x, at.y, at.z, p.getYRot() + 180, 0);
-        net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.COMMAND, null);
+        mob.snapTo(at.x, at.y, at.z, p.getYRot() + 180, 0);
+        net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.COMMAND, null);
 
         RandomSource random = mob.getRandom();
         Grading.Context ctx = new Grading.Context(null, level, at);
@@ -533,15 +532,15 @@ final class TestCommands {
                         .executes(c -> odds(c, StringArgumentType.getString(c, "source"), null, null))
                         .then(Commands.argument("luck", DoubleArgumentType.doubleArg(-1024, 1024))
                                 .executes(c -> odds(c, StringArgumentType.getString(c, "source"), DoubleArgumentType.getDouble(c, "luck"), null))
-                                .then(Commands.argument("table", ResourceLocationArgument.id()).suggests((c, b) ->
+                                .then(Commands.argument("table", IdentifierArgument.id()).suggests((c, b) ->
                                                 SharedSuggestionProvider.suggestResource(c.getSource().getServer().reloadableRegistries().getKeys(Registries.LOOT_TABLE), b))
                                         .executes(c -> odds(c, StringArgumentType.getString(c, "source"), DoubleArgumentType.getDouble(c, "luck"),
-                                                ResourceLocationArgument.getId(c, "table"))))));
+                                                IdentifierArgument.getId(c, "table"))))));
     }
 
     /** Exact odds at your position (regions apply) with the held item, or an iron sword if you hold no equipment. */
     private static int odds(CommandContext<CommandSourceStack> c, String source, @Nullable Double luckArg,
-                            @Nullable ResourceLocation table) throws CommandSyntaxException {
+                            @Nullable Identifier table) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         ItemStack held = p.getMainHandItem();
         ItemStack probe = Grading.canGrade(held) ? held : new ItemStack(Items.IRON_SWORD);

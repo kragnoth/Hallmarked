@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import com.kragnoth.hallmarked.grade.Strict;
 import java.util.Locale;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
 /**
@@ -18,7 +18,7 @@ import net.minecraft.util.GsonHelper;
 public record TemperOutcome(String name, Effect effect, int weight, JsonObject source) {
     public enum Effect { ASCEND, FORBIDDEN, FLAW, NOTHING }
 
-    public static TemperOutcome parse(ResourceLocation id, JsonObject json) {
+    public static TemperOutcome parse(Identifier id, JsonObject json) {
         Strict.warnUnknownKeys(id, json, Set.of("name", "effect", "weight", "enabled"), "Tempering outcome");
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".tempering." + id.getPath());
         Effect effect;

@@ -15,7 +15,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /** Occult tempering: a risk roll that may raise a piece's grade, gift a forbidden affix, or mar it, then locks it. */
 public final class Tempering {

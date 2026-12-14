@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.riveted",
   "group": "plate",
-  "material": {
-    "tag": "c:nuggets/iron"
-  },
+  "material": "#c:nuggets/iron",
   "armor": {
     "modifiers": [
       {

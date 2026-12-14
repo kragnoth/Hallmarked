@@ -3,8 +3,6 @@ package com.kragnoth.hallmarked.inlay;
 import com.kragnoth.hallmarked.quality.Equipment;
 import com.kragnoth.hallmarked.registry.HMRegistries;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -27,29 +25,55 @@ public class InlayRecipe implements SmithingRecipe {
     }
 
     @Override
-    public ItemStack assemble(SmithingRecipeInput in, HolderLookup.Provider registries) {
+    public ItemStack assemble(SmithingRecipeInput in) {
         Inlay inlay = Inlays.find(in.template(), in.base(), in.addition());
         return inlay == null ? ItemStack.EMPTY : Inlays.apply(in.template(), in.base(), inlay);
     }
 
+    // 26.1.2: the smithing slots only accept items listed by some smithing recipe's ingredients (vanilla builds
+    // RecipePropertySets from them when recipes load, and syncs them). The inlay data loads before recipes (see
+    // CommonEvents), so these lists come from it: every template / material any inlay names, and every item that
+    // counts as equipment. matches() still decides the actual pairing.
+
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
-        return ItemStack.EMPTY;
+    public java.util.Optional<net.minecraft.world.item.crafting.Ingredient> templateIngredient() {
+        return ofItems(net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                .filter(item -> Inlays.isTemplate(new ItemStack(item))));
     }
 
     @Override
-    public boolean isTemplateIngredient(ItemStack stack) {
-        return Inlays.isTemplate(stack);
+    public net.minecraft.world.item.crafting.Ingredient baseIngredient() {
+        return ofItems(net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                .filter(item -> Equipment.categoryOf(new ItemStack(item)) != null))
+                .orElse(net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.BARRIER));
     }
 
     @Override
-    public boolean isBaseIngredient(ItemStack stack) {
-        return Equipment.categoryOf(stack) != null;
+    public java.util.Optional<net.minecraft.world.item.crafting.Ingredient> additionIngredient() {
+        return ofItems(net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                .filter(item -> Inlays.isMaterial(new ItemStack(item))));
+    }
+
+    private static java.util.Optional<net.minecraft.world.item.crafting.Ingredient> ofItems(
+            java.util.stream.Stream<net.minecraft.world.item.Item> items) {
+        java.util.List<net.minecraft.world.item.Item> list = items.filter(i -> i != net.minecraft.world.item.Items.AIR).toList();
+        return list.isEmpty() ? java.util.Optional.empty()
+                : java.util.Optional.of(net.minecraft.world.item.crafting.Ingredient.of(list.stream()));
     }
 
     @Override
-    public boolean isAdditionIngredient(ItemStack stack) {
-        return Inlays.isMaterial(stack);
+    public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
+        return net.minecraft.world.item.crafting.PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public String group() {
+        return "";
     }
 
     @Override
@@ -58,15 +82,11 @@ public class InlayRecipe implements SmithingRecipe {
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<InlayRecipe> getSerializer() {
         return HMRegistries.INLAY_SERIALIZER.get();
     }
 
-    public static final class Serializer implements RecipeSerializer<InlayRecipe> {
-        private static final MapCodec<InlayRecipe> CODEC = MapCodec.unit(INSTANCE);
-        private static final StreamCodec<RegistryFriendlyByteBuf, InlayRecipe> STREAM = StreamCodec.unit(INSTANCE);
-
-        @Override public MapCodec<InlayRecipe> codec() { return CODEC; }
-        @Override public StreamCodec<RegistryFriendlyByteBuf, InlayRecipe> streamCodec() { return STREAM; }
-    }
+    /** 26.1.2: RecipeSerializer is a record of the two codecs. */
+    public static final RecipeSerializer<InlayRecipe> SERIALIZER =
+            new RecipeSerializer<>(MapCodec.unit(INSTANCE), StreamCodec.unit(INSTANCE));
 }

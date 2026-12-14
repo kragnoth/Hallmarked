@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.tide_etched",
   "group": "tide",
-  "material": {
-    "tag": "c:gems/prismarine"
-  },
+  "material": "#c:gems/prismarine",
   "helmet": {
     "modifiers": [
       {

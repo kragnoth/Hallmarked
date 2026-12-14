@@ -1,14 +1,8 @@
 {
   "type": "hallmarked:reforge_material",
   "equipment": [
-    {
-      "item": "hallmarked:emerald_ring"
-    },
-    {
-      "item": "hallmarked:emerald_amulet"
-    }
+    "hallmarked:emerald_ring",
+    "hallmarked:emerald_amulet"
   ],
-  "material": {
-    "item": "minecraft:emerald"
-  }
+  "material": "minecraft:emerald"
 }

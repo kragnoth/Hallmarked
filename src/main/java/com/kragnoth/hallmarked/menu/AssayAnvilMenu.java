@@ -82,7 +82,7 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
     @Override
     public void broadcastChanges() {
         // Recompute availability on the server before syncing it to the client.
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             ItemStack eq = items.getStackInSlot(0);
             data.set(0, com.kragnoth.hallmarked.grade.Grading.isUnappraised(eq) ? ACTION_APPRAISE
                     : Reforging.canReforge(level, eq, items.getStackInSlot(1)) ? ACTION_REFORGE : ACTION_NONE);

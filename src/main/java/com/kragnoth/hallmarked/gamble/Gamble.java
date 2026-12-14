@@ -43,7 +43,7 @@ public final class Gamble {
         ItemStack stack = null;
 
         if (parcel.setChance() > 0 && random.nextDouble() < parcel.setChance()) {
-            stack = com.kragnoth.hallmarked.sets.Sets.randomPiece(player.serverLevel().registryAccess(), random, parcel.categories(), player);
+            stack = com.kragnoth.hallmarked.sets.Sets.randomPiece(player.level().registryAccess(), random, parcel.categories(), player);
             if (stack != null) {
                 stack.set(HMRegistries.FOUND.get(), true);
                 return new Result(stack, Outcome.PLAIN);
@@ -143,7 +143,7 @@ public final class Gamble {
             case EXCEPTIONAL -> Component.translatable("hallmarked.gamble.exceptional", name).withStyle(ChatFormatting.GOLD);
             case CURSED_EXCEPTIONAL -> Component.translatable("hallmarked.gamble.both", name).withStyle(ChatFormatting.DARK_PURPLE);
         };
-        player.displayClientMessage(msg, true);
+        player.sendSystemMessage(msg, true);
         var sound = switch (r.outcome()) {
             case PLAIN -> SoundEvents.BUNDLE_DROP_CONTENTS;
             case CURSED -> SoundEvents.WITCH_CELEBRATE;

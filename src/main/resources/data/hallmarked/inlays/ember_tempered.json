@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.ember_tempered",
   "group": "ember",
-  "material": {
-    "item": "minecraft:blaze_powder"
-  },
+  "material": "minecraft:blaze_powder",
   "armor": {
     "modifiers": [
       {

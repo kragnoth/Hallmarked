@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -34,8 +34,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class AshenAltarBlock extends Block {
     private static final VoxelShape SHAPE = Shapes.or(box(1, 0, 1, 15, 4, 15), box(3, 4, 3, 13, 11, 13), box(0, 11, 0, 16, 14, 16));
 
-    public AshenAltarBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).sound(SoundType.POLISHED_DEEPSLATE)
+    public AshenAltarBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_BLACK).sound(SoundType.POLISHED_DEEPSLATE)
                 .strength(3.0F, 9.0F).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 5));
     }
 
@@ -45,19 +45,19 @@ public class AshenAltarBlock extends Block {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND || !Tempering.canTemper(stack)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (hand != InteractionHand.MAIN_HAND || !Tempering.canTemper(stack)) return InteractionResult.TRY_WITH_EMPTY_HAND;
         ItemStack catalyst = player.getOffhandItem();
         if (!catalyst.is(Tempering.CATALYSTS)) {
-            if (!level.isClientSide) player.displayClientMessage(Component.translatable("hallmarked.tempering.need_catalyst").withStyle(ChatFormatting.GRAY), true);
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            if (!level.isClientSide()) player.sendOverlayMessage(Component.translatable("hallmarked.tempering.need_catalyst").withStyle(ChatFormatting.GRAY));
+            return InteractionResult.SUCCESS;
         }
-        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
 
         Grade before = Grading.gradeOf(stack);
         TemperOutcome outcome = Tempering.temper(stack, level.getRandom());
-        if (outcome == null) return ItemInteractionResult.FAIL;
+        if (outcome == null) return InteractionResult.FAIL;
         if (!player.getAbilities().instabuild) catalyst.shrink(1);
 
         ServerLevel sl = (ServerLevel) level;
@@ -65,11 +65,11 @@ public class AshenAltarBlock extends Block {
         sl.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 12, 0.2, 0.3, 0.2, 0.01);
         level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 1.0F, 0.7F);
 
-        player.displayClientMessage(Component.translatable(outcome.name()).withStyle(ChatFormatting.DARK_RED), true);
+        player.sendOverlayMessage(Component.translatable(outcome.name()).withStyle(ChatFormatting.DARK_RED));
         Grade after = Grading.gradeOf(stack);
         if (player instanceof ServerPlayer sp && after != null && after != before && after.announce() != null) {
             Grading.announce(sp, stack, after);
         }
-        return ItemInteractionResult.CONSUME;
+        return InteractionResult.CONSUME;
     }
 }

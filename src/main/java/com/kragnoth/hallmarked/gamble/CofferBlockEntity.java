@@ -1,11 +1,11 @@
 package com.kragnoth.hallmarked.gamble;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.kragnoth.hallmarked.registry.HMRegistries;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
@@ -68,11 +68,11 @@ public class CofferBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        ContainerHelper.saveAllItems(tag, items.getItems(), registries);
+    protected void saveAdditional(ValueOutput tag) {
+        super.saveAdditional(tag);
+        ContainerHelper.saveAllItems(tag, items.getItems());
         if (owner != null) {
-            tag.putUUID("Owner", owner);
+            tag.store("Owner", net.minecraft.core.UUIDUtil.CODEC, owner);
             tag.putString("OwnerName", ownerName);
         }
     }
@@ -86,7 +86,7 @@ public class CofferBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+    protected void applyImplicitComponents(net.minecraft.core.component.DataComponentGetter input) {
         super.applyImplicitComponents(input);
         items.clearContent();
         input.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER,
@@ -100,19 +100,19 @@ public class CofferBlockEntity extends BlockEntity {
 
     @Override
     @SuppressWarnings("deprecation")
-    public void removeComponentsFromTag(CompoundTag tag) {
+    public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        tag.remove("Items");
-        tag.remove("Owner");
-        tag.remove("OwnerName");
+        tag.discard("Items");
+        tag.discard("Owner");
+        tag.discard("OwnerName");
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput tag) {
+        super.loadAdditional(tag);
         items.clearContent();
-        ContainerHelper.loadAllItems(tag, items.getItems(), registries);
-        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        ownerName = tag.getString("OwnerName");
+        ContainerHelper.loadAllItems(tag, items.getItems());
+        owner = tag.read("Owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        ownerName = tag.getStringOr("OwnerName", "");
     }
 }

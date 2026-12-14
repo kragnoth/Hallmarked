@@ -12,11 +12,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A name-keyed set of JSON definitions loaded from {@code data/<namespace>/<folder>/}.
@@ -27,12 +27,12 @@ public final class DataStore<T> {
     private static final Gson GSON = new Gson();
 
     private final String folder;
-    private final BiFunction<ResourceLocation, JsonObject, T> parser;
+    private final BiFunction<Identifier, JsonObject, T> parser;
     private final Function<T, String> nameOf;
     private final Function<T, JsonObject> sourceOf;
     private volatile Map<String, T> byName = Map.of();
 
-    public DataStore(String folder, BiFunction<ResourceLocation, JsonObject, T> parser,
+    public DataStore(String folder, BiFunction<Identifier, JsonObject, T> parser,
                      Function<T, String> nameOf, Function<T, JsonObject> sourceOf) {
         this.folder = folder;
         this.parser = parser;
@@ -58,13 +58,14 @@ public final class DataStore<T> {
         byName = java.util.Collections.unmodifiableMap(map); // keep load order (Map.copyOf scrambles it per JVM)
     }
 
-    public SimpleJsonResourceReloadListener loader() {
-        return new SimpleJsonResourceReloadListener(GSON, folder) {
+    public SimpleJsonResourceReloadListener<JsonElement> loader() {
+        return new SimpleJsonResourceReloadListener<JsonElement>(net.minecraft.util.ExtraCodecs.JSON,
+                net.minecraft.resources.FileToIdConverter.json(folder)) {
             @Override
-            protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager rm, ProfilerFiller profiler) {
-                List<Map.Entry<ResourceLocation, JsonElement>> entries = new ArrayList<>(files.entrySet());
+            protected void apply(Map<Identifier, JsonElement> files, ResourceManager rm, ProfilerFiller profiler) {
+                List<Map.Entry<Identifier, JsonElement>> entries = new ArrayList<>(files.entrySet());
                 entries.sort(Comparator
-                        .comparing((Map.Entry<ResourceLocation, JsonElement> e) -> !e.getKey().getNamespace().equals(Hallmarked.MODID))
+                        .comparing((Map.Entry<Identifier, JsonElement> e) -> !e.getKey().getNamespace().equals(Hallmarked.MODID))
                         .thenComparing(e -> e.getKey().toString()));
                 List<T> loaded = new ArrayList<>();
                 int skippedForMods = 0;

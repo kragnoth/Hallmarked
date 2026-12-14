@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.geared",
   "group": "mechanism",
-  "material": {
-    "tag": "c:dusts/redstone"
-  },
+  "material": "#c:dusts/redstone",
   "tool": {
     "modifiers": [
       {

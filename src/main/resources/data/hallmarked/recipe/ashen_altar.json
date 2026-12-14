@@ -7,15 +7,9 @@
     "bbb"
   ],
   "key": {
-    "c": {
-      "tag": "minecraft:candles"
-    },
-    "o": {
-      "item": "minecraft:crying_obsidian"
-    },
-    "b": {
-      "item": "minecraft:polished_blackstone"
-    }
+    "c": "#minecraft:candles",
+    "o": "minecraft:crying_obsidian",
+    "b": "minecraft:polished_blackstone"
   },
   "result": {
     "id": "hallmarked:ashen_altar",

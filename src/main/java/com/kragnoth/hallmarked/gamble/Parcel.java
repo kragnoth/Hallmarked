@@ -12,7 +12,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.Item;
 
@@ -39,7 +39,7 @@ public record Parcel(String name, int level, int weight, ChatFormatting color, i
 
     public static final DataStore<Parcel> STORE = new DataStore<>("parcels", Parcel::parse, Parcel::name, Parcel::source);
 
-    public static Parcel parse(ResourceLocation id, JsonObject json) {
+    public static Parcel parse(Identifier id, JsonObject json) {
         Strict.warnUnknownKeys(id, json, Set.of("name", "level", "weight", "color", "price", "second_cost", "categories",
                 "luck", "quality_chance", "curse_chance", "exceptional_chance", "set_chance", "max_uses", "xp", "currency", "always"), "Parcel");
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".parcel." + id.getPath().replace('/', '.'));
@@ -51,7 +51,7 @@ public record Parcel(String name, int level, int weight, ChatFormatting color, i
         int secondCount = 0;
         if (json.has("second_cost")) {
             JsonObject sc = GsonHelper.getAsJsonObject(json, "second_cost");
-            ResourceLocation itemId = ResourceLocation.parse(GsonHelper.getAsString(sc, "item"));
+            Identifier itemId = Identifier.parse(GsonHelper.getAsString(sc, "item"));
             second = BuiltInRegistries.ITEM.getOptional(itemId).orElseThrow(() -> new IllegalArgumentException("unknown item " + itemId));
             if (second == net.minecraft.world.item.Items.AIR) throw new IllegalArgumentException("second_cost item can't be air");
             secondCount = Math.max(1, Math.min(64, GsonHelper.getAsInt(sc, "count", 1)));
@@ -73,7 +73,7 @@ public record Parcel(String name, int level, int weight, ChatFormatting color, i
 
     private static Item currency(JsonObject json) {
         if (!json.has("currency")) return net.minecraft.world.item.Items.EMERALD;
-        ResourceLocation id = ResourceLocation.parse(GsonHelper.getAsString(json, "currency"));
+        Identifier id = Identifier.parse(GsonHelper.getAsString(json, "currency"));
         var item = BuiltInRegistries.ITEM.getOptional(id).orElseThrow(() -> new IllegalArgumentException("unknown currency " + id));
         if (item == net.minecraft.world.item.Items.AIR) throw new IllegalArgumentException("currency can't be air (the parcel would be free)");
         return item;

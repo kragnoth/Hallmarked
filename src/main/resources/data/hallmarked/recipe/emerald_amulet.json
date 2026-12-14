@@ -7,12 +7,8 @@
     " e "
   ],
   "key": {
-    "e": {
-      "item": "minecraft:emerald"
-    },
-    "g": {
-      "item": "minecraft:gold_nugget"
-    }
+    "e": "minecraft:emerald",
+    "g": "minecraft:gold_nugget"
   },
   "result": {
     "id": "hallmarked:emerald_amulet",

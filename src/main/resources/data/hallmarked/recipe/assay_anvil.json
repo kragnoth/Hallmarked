@@ -6,18 +6,10 @@
     "oco"
   ],
   "key": {
-    "s": {
-      "item": "minecraft:smooth_stone_slab"
-    },
-    "a": {
-      "item": "minecraft:anvil"
-    },
-    "o": {
-      "item": "minecraft:obsidian"
-    },
-    "c": {
-      "item": "minecraft:crafting_table"
-    }
+    "s": "minecraft:smooth_stone_slab",
+    "a": "minecraft:anvil",
+    "o": "minecraft:obsidian",
+    "c": "minecraft:crafting_table"
   },
   "result": {
     "id": "hallmarked:assay_anvil",

@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.flint_edged",
   "group": "edge",
-  "material": {
-    "item": "minecraft:flint"
-  },
+  "material": "minecraft:flint",
   "tool": {
     "modifiers": [
       {

@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.unique.quiet_charm",
   "lore": "hallmarked.unique.quiet_charm.lore",
-  "items": {
-    "item": "hallmarked:emerald_amulet"
-  },
+  "items": "hallmarked:emerald_amulet",
   "chance": {
     "loot": 0.02,
     "gamble": 0.02

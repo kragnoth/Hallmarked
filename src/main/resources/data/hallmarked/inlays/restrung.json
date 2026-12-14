@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.restrung",
   "group": "string",
-  "material": {
-    "tag": "c:strings"
-  },
+  "material": "#c:strings",
   "bow": {
     "modifiers": [
       {

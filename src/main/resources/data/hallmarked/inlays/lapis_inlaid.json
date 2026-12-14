@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.lapis_inlaid",
   "group": "fortune",
-  "material": {
-    "tag": "c:gems/lapis"
-  },
+  "material": "#c:gems/lapis",
   "tool": {
     "modifiers": []
   },

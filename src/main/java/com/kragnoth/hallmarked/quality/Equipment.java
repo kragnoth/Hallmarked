@@ -1,21 +1,19 @@
 package com.kragnoth.hallmarked.quality;
 
+import com.kragnoth.hallmarked.compat.ItemKinds;
+
 import com.kragnoth.hallmarked.Hallmarked;
-import com.kragnoth.hallmarked.compat.CuriosCompat;
 import java.util.Set;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
-import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
-import net.minecraft.world.item.TieredItem;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Decides which equipment category an item belongs to.
@@ -80,7 +78,7 @@ public final class Equipment {
     private static Category compute(ItemStack stack) {
         if (stack.is(EXCLUDED)) return null;
         // Horse and wolf armor: worn by animals in the body slot, where a player's marks can't apply.
-        if (stack.getItem() instanceof net.minecraft.world.item.AnimalArmorItem) return null;
+        if (ItemKinds.isAnimalArmor(stack)) return null;
 
         // 1. Tags
         if (stack.is(TOOL)) return Category.TOOL;
@@ -92,10 +90,10 @@ public final class Equipment {
         // 2. Fallback for untagged items
         Item item = stack.getItem();
         String cls = item.getClass().getName();
-        if (item instanceof TieredItem || TETRA_TOOLS.contains(cls)) return Category.TOOL;
+        if (ItemKinds.isTool(stack) || TETRA_TOOLS.contains(cls)) return Category.TOOL;
         if (item instanceof BowItem || item instanceof CrossbowItem || TETRA_BOWS.contains(cls)) return Category.BOW;
         if (item instanceof ShieldItem || TETRA_SHIELD.equals(cls)) return Category.SHIELD;
-        if (item instanceof ArmorItem) return Category.ARMOR;
+        if (ItemKinds.isArmor(stack)) return Category.ARMOR;
         return null;
     }
 
@@ -103,13 +101,13 @@ public final class Equipment {
     public static boolean isWeapon(ItemStack stack) {
         if (stack.is(WEAPON)) return true;
         Item item = stack.getItem();
-        return item instanceof net.minecraft.world.item.SwordItem || item instanceof net.minecraft.world.item.AxeItem
+        return ItemKinds.isSwordLike(stack) || item instanceof net.minecraft.world.item.AxeItem
                 || item instanceof net.minecraft.world.item.TridentItem || item instanceof net.minecraft.world.item.MaceItem;
     }
 
     /** Pickaxes, shovels, hoes, axes and anything in hallmarked:equipment/digger. */
     public static boolean isDigger(ItemStack stack) {
-        return stack.is(DIGGER) || stack.getItem() instanceof net.minecraft.world.item.DiggerItem;
+        return stack.is(DIGGER) || ItemKinds.isDigger(stack);
     }
 
     /** For armor, the piece (HELMET..BOOTS): tag first, then ArmorItem type, then the item's equip slot. */
@@ -119,17 +117,9 @@ public final class Equipment {
         if (stack.is(CHESTPLATE)) return Category.CHESTPLATE;
         if (stack.is(LEGGINGS)) return Category.LEGGINGS;
         if (stack.is(BOOTS)) return Category.BOOTS;
-        if (stack.getItem() instanceof ArmorItem armor) {
-            return switch (armor.getType()) {
-                case HELMET -> Category.HELMET;
-                case CHESTPLATE -> Category.CHESTPLATE;
-                case LEGGINGS -> Category.LEGGINGS;
-                case BOOTS -> Category.BOOTS;
-                default -> null; // BODY (animal armor)
-            };
-        }
-        if (stack.getItem() instanceof Equipable eq) {
-            EquipmentSlot slot = eq.getEquipmentSlot();
+        // 26.1.2: ArmorItem / Equipable are gone; the equippable component's slot covers both.
+        EquipmentSlot slot = ItemKinds.equipSlot(stack);
+        if (slot != null) {
             return switch (slot) {
                 case HEAD -> Category.HELMET;
                 case CHEST -> Category.CHESTPLATE;

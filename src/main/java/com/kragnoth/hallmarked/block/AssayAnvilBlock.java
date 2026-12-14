@@ -10,7 +10,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -23,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty<Direction>;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
@@ -32,12 +31,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /** The Assay Anvil: holds a piece of equipment and a material, and re-marks the equipment's quality. */
 public class AssayAnvilBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
-    public static final MapCodec<AssayAnvilBlock> CODEC = simpleCodec(p -> new AssayAnvilBlock());
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final MapCodec<AssayAnvilBlock> CODEC = simpleCodec(AssayAnvilBlock::new);
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     // Base plinth, iron column, and a working face that runs across the block (left-right as you face it).
@@ -45,8 +45,8 @@ public class AssayAnvilBlock extends BaseEntityBlock implements SimpleWaterlogge
     private static final VoxelShape SHAPE_NS = Shapes.or(BASE, box(0, 10, 2, 16, 16, 14));
     private static final VoxelShape SHAPE_EW = Shapes.or(BASE, box(2, 10, 0, 14, 16, 16));
 
-    public AssayAnvilBlock() {
-        super(BlockBehaviour.Properties.of()
+    public AssayAnvilBlock(BlockBehaviour.Properties properties) {
+        super(properties
                 .mapColor(MapColor.METAL)
                 .sound(SoundType.ANVIL)
                 .strength(1.5F, 10.0F)
@@ -82,7 +82,7 @@ public class AssayAnvilBlock extends BaseEntityBlock implements SimpleWaterlogge
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return state.getFluidState().isEmpty();
     }
 
@@ -102,30 +102,27 @@ public class AssayAnvilBlock extends BaseEntityBlock implements SimpleWaterlogge
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction dir, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
-        return super.updateShape(state, dir, neighbor, level, pos, neighborPos);
+    protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level,
+            net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction dir, BlockPos neighborPos,
+            BlockState neighbor, net.minecraft.util.RandomSource random) {
+        if (state.getValue(WATERLOGGED)) ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        return super.updateShape(state, level, ticks, pos, dir, neighborPos, neighbor, random);
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof AssayAnvilBlockEntity be) {
+        if (!level.isClientSide() && player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof AssayAnvilBlockEntity be) {
             sp.openMenu(be, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
+    // 26.1.2: onRemove is split. The block entity drops its items (AssayAnvilBlockEntity.preRemoveSideEffects);
+    // the comparator update happens here.
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock())) {
-            if (level.getBlockEntity(pos) instanceof AssayAnvilBlockEntity be) {
-                for (int i = 0; i < be.items().getSlots(); i++) {
-                    Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), be.items().getStackInSlot(i));
-                }
-                level.updateNeighbourForOutputSignal(pos, this);
-            }
-        }
-        super.onRemove(state, level, pos, newState, moved);
+    protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+            boolean movedByPiston) {
+        net.minecraft.world.Containers.updateNeighboursAfterDestroy(state, level, pos);
     }
 
     @Override
@@ -134,7 +131,7 @@ public class AssayAnvilBlock extends BaseEntityBlock implements SimpleWaterlogge
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, net.minecraft.core.Direction direction) {
         return level.getBlockEntity(pos) instanceof AssayAnvilBlockEntity be ? be.comparatorSignal() : 0;
     }
 

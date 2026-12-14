@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
 class InlaySmithingExtension implements ISmithingCategoryExtension<InlayRecipe> {
     @Override
     public <T extends IIngredientAcceptor<T>> void setTemplate(InlayRecipe r, T acceptor) {
-        acceptor.addItemStack(new ItemStack(HMRegistries.SMITHS_STAMP.get()));
-        acceptor.addItemStack(new ItemStack(HMRegistries.GEARWRIGHTS_SEAL.get()));
+        acceptor.add(new ItemStack(HMRegistries.SMITHS_STAMP.get()));
+        acceptor.add(new ItemStack(HMRegistries.GEARWRIGHTS_SEAL.get()));
     }
 
     @Override
@@ -30,7 +30,7 @@ class InlaySmithingExtension implements ISmithingCategoryExtension<InlayRecipe> 
     @Override
     public <T extends IIngredientAcceptor<T>> void setAddition(InlayRecipe r, T acceptor) {
         List<ItemStack> mats = new ArrayList<>();
-        for (Inlay i : Inlays.STORE.all()) mats.addAll(Arrays.asList(i.material().getItems()));
+        for (Inlay i : Inlays.STORE.all()) mats.addAll(Arrays.asList(i.material().items().map(net.minecraft.world.item.ItemStack::new).toArray(net.minecraft.world.item.ItemStack[]::new)));
         acceptor.addItemStacks(mats);
     }
 

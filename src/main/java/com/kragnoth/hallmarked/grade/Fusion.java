@@ -5,9 +5,9 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A named pairing of two affixes. Rolling is untouched: when an item has rolled both parts, they are
@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public record Fusion(String name, Affix.Type type, List<String> parts, @Nullable String title, int priority, JsonObject source) {
 
-    public static Fusion parse(ResourceLocation id, JsonObject json) {
+    public static Fusion parse(Identifier id, JsonObject json) {
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".fusion." + id.getPath().replace('/', '.'));
         Strict.warnUnknownKeys(id, json, java.util.Set.of("name", "type", "parts", "title", "priority", "enabled"), "Fusion");
         Affix.Type type = Affix.Type.valueOf(GsonHelper.getAsString(json, "type", "prefix").toUpperCase(Locale.ROOT));

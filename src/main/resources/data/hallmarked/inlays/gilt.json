@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.gilt",
   "group": "gilt",
-  "material": {
-    "tag": "c:nuggets/gold"
-  },
+  "material": "#c:nuggets/gold",
   "bauble": {
     "modifiers": [
       {

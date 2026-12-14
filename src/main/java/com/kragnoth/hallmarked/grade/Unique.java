@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.kragnoth.hallmarked.quality.Category;
 import com.kragnoth.hallmarked.quality.Sectioned;
-import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -13,10 +12,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.crafting.Ingredient;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A hand-authored named item: fixed stats, optional virtual enchantments, a lore line. Found gear of a matching base
@@ -31,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  * }</pre>
  */
 public record Unique(String name, @Nullable String lore, Ingredient items, Map<String, Double> chance,
-                     Map<Category, List<Affix.Mod>> sections, Map<ResourceLocation, Integer> enchantments,
+                     Map<Category, List<Affix.Mod>> sections, Map<Identifier, Integer> enchantments,
                      JsonObject source) implements Sectioned {
 
     @Override
@@ -47,11 +46,11 @@ public record Unique(String name, @Nullable String lore, Ingredient items, Map<S
         return chance.getOrDefault(source, 0.0);
     }
 
-    public static Unique parse(ResourceLocation id, JsonObject json) {
+    public static Unique parse(Identifier id, JsonObject json) {
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".unique." + id.getPath().replace('/', '.'));
         Strict.warnUnknownKeys(id, json, Strict.withSections("name", "lore", "items", "chance", "enchantments"), "Unique");
         String lore = json.has("lore") ? GsonHelper.getAsString(json, "lore") : null;
-        Ingredient items = Ingredient.CODEC_NONEMPTY.parse(JsonOps.INSTANCE, json.get("items")).getOrThrow(IllegalArgumentException::new);
+        Ingredient items = Ingredient.CODEC.parse(com.kragnoth.hallmarked.compat.HMCodecs.JSON_OPS, json.get("items")).getOrThrow(IllegalArgumentException::new);
 
         Map<String, Double> chance = new HashMap<>();
         for (var e : GsonHelper.getAsJsonObject(json, "chance", new JsonObject()).entrySet()) {
@@ -67,18 +66,18 @@ public record Unique(String name, @Nullable String lore, Ingredient items, Map<S
                 JsonObject m = e.getAsJsonObject();
                 Strict.warnUnknownKeys(id, m, Strict.MODIFIER_KEYS, "Unique modifier in");
                 String modName = GsonHelper.getAsString(m, "name").toLowerCase(Locale.ROOT);
-                if (!ResourceLocation.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "'");
+                if (!Identifier.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "'");
                 double v = GsonHelper.getAsDouble(m, "value");
-                mods.add(new Affix.Mod(modName, ResourceLocation.parse(GsonHelper.getAsString(m, "attribute").toLowerCase(Locale.ROOT)),
+                mods.add(new Affix.Mod(modName, Identifier.parse(GsonHelper.getAsString(m, "attribute").toLowerCase(Locale.ROOT)),
                         Strict.operation(GsonHelper.getAsString(m, "operation", "multiply_total")), v, v));
             }
             sections.put(c, List.copyOf(mods));
         }
         if (sections.isEmpty()) throw new IllegalArgumentException("a unique needs at least one equipment section");
 
-        Map<ResourceLocation, Integer> ench = new LinkedHashMap<>();
+        Map<Identifier, Integer> ench = new LinkedHashMap<>();
         for (var e : GsonHelper.getAsJsonObject(json, "enchantments", new JsonObject()).entrySet()) {
-            ench.put(ResourceLocation.parse(e.getKey()), Math.max(1, Math.min(10, e.getValue().getAsInt())));
+            ench.put(Identifier.parse(e.getKey()), Math.max(1, Math.min(10, e.getValue().getAsInt())));
         }
 
         JsonObject source = json.deepCopy();

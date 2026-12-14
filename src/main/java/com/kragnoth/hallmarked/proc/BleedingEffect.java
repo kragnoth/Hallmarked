@@ -11,8 +11,8 @@ public class BleedingEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        entity.hurt(entity.damageSources().magic(), 0.5F * (amplifier + 1));
+    public boolean applyEffectTick(net.minecraft.server.level.ServerLevel level, LivingEntity entity, int amplifier) {
+        entity.hurtServer(level, entity.damageSources().magic(), 0.5F * (amplifier + 1));
         return true;
     }
 

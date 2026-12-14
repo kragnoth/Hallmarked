@@ -47,17 +47,17 @@ public final class TradeIn {
         held.shrink(1);
         int need = HallmarkedConfig.TRADE_IN.get();
         var data = player.getPersistentData();
-        int tally = data.getInt(TALLY) + 1;
+        int tally = data.getIntOr(TALLY, 0) + 1;
         var pos = event.getPos();
         if (tally >= need) {
             tally -= need;
             ItemStack token = new ItemStack(HMRegistries.MOUNTEBANK_TOKEN.get());
             if (!player.getInventory().add(token)) player.drop(token, false);
-            player.displayClientMessage(Component.translatable("hallmarked.trade_in.token", name).withStyle(ChatFormatting.GREEN), true);
+            player.sendSystemMessage(Component.translatable("hallmarked.trade_in.token", name).withStyle(ChatFormatting.GREEN), true);
             player.level().playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.8f, 1.2f);
             player.level().playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6f, 1.2f);
         } else {
-            player.displayClientMessage(Component.translatable("hallmarked.trade_in.taken", name, tally, need).withStyle(ChatFormatting.GRAY), true);
+            player.sendSystemMessage(Component.translatable("hallmarked.trade_in.taken", name, tally, need).withStyle(ChatFormatting.GRAY), true);
             player.level().playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.8f, 1.0f);
         }
         data.putInt(TALLY, tally);
@@ -75,7 +75,7 @@ public final class TradeIn {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         // Only found gear: crafted gear (a stack of wooden swords) would be an emerald printer.
         if (!held.getOrDefault(HMRegistries.FOUND.get(), false)) {
-            player.displayClientMessage(Component.translatable("hallmarked.coffer.crafted").withStyle(ChatFormatting.GRAY), true);
+            player.sendSystemMessage(Component.translatable("hallmarked.coffer.crafted").withStyle(ChatFormatting.GRAY), true);
             player.level().playSound(null, event.getPos(), SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.8f, 0.8f);
             return;
         }
@@ -99,7 +99,7 @@ public final class TradeIn {
         held.shrink(1);
         ItemStack pay = new ItemStack(net.minecraft.world.item.Items.EMERALD, value);
         if (!player.getInventory().add(pay)) player.drop(pay, false);
-        player.displayClientMessage(Component.translatable("hallmarked.coffer.sold", name, value).withStyle(ChatFormatting.GREEN), true);
+        player.sendSystemMessage(Component.translatable("hallmarked.coffer.sold", name, value).withStyle(ChatFormatting.GREEN), true);
         player.level().playSound(null, event.getPos(), SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.8f, 1.3f);
         player.level().playSound(null, event.getPos(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.4f);
     }
@@ -107,7 +107,7 @@ public final class TradeIn {
     /** Keep the tally through death and returning from the End. */
     @SubscribeEvent
     public static void onClone(net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone event) {
-        int tally = event.getOriginal().getPersistentData().getInt(TALLY);
+        int tally = event.getOriginal().getPersistentData().getIntOr(TALLY, 0);
         if (tally > 0) event.getEntity().getPersistentData().putInt(TALLY, tally);
     }
 }

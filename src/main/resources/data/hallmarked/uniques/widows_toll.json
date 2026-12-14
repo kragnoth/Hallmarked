@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.unique.widows_toll",
   "lore": "hallmarked.unique.widows_toll.lore",
-  "items": {
-    "item": "minecraft:crossbow"
-  },
+  "items": "minecraft:crossbow",
   "chance": {
     "loot": 0.01,
     "mob": 0.002,

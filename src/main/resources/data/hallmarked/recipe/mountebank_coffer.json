@@ -7,15 +7,9 @@
     " G "
   ],
   "key": {
-    "N": {
-      "item": "minecraft:iron_nugget"
-    },
-    "B": {
-      "item": "minecraft:barrel"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    }
+    "N": "minecraft:iron_nugget",
+    "B": "minecraft:barrel",
+    "G": "minecraft:gold_ingot"
   },
   "result": {
     "id": "hallmarked:mountebank_coffer",

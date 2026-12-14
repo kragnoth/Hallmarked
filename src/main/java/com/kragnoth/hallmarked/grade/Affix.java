@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -42,7 +42,7 @@ public record Affix(String name, Type type, int weight, String group, Map<Catego
         public boolean drawback() { return this == FLAW || this == CURSE; }
     }
 
-    public record Mod(String name, ResourceLocation attributeId, AttributeModifier.Operation operation, double min, double max) {
+    public record Mod(String name, Identifier attributeId, AttributeModifier.Operation operation, double min, double max) {
         public double value(float roll) {
             return min + (max - min) * roll;
         }
@@ -71,7 +71,7 @@ public record Affix(String name, Type type, int weight, String group, Map<Catego
             if (f.equals("weapon") && weapon) return true;
             if (f.equals("digger") && digger) return true;
             if (f.startsWith("#") && stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
-                    ResourceLocation.parse(f.substring(1))))) return true;
+                    Identifier.parse(f.substring(1))))) return true;
             if (!f.startsWith("#") && !f.equals("weapon") && !f.equals("digger")
                     && BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(f)) return true;
         }
@@ -82,7 +82,7 @@ public record Affix(String name, Type type, int weight, String group, Map<Catego
         return sections.getOrDefault(c, List.of());
     }
 
-    public static Affix parse(ResourceLocation id, JsonObject json) {
+    public static Affix parse(Identifier id, JsonObject json) {
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".affix." + id.getPath().replace('/', '.'));
         Type type = Type.valueOf(GsonHelper.getAsString(json, "type", "prefix").toUpperCase(Locale.ROOT));
         int weight = Math.min(1_000_000, Math.max(0, GsonHelper.getAsInt(json, "weight", 10)));
@@ -105,9 +105,9 @@ public record Affix(String name, Type type, int weight, String group, Map<Catego
                     max = GsonHelper.getAsDouble(m, "max");
                 }
                 String modName = GsonHelper.getAsString(m, "name").toLowerCase(Locale.ROOT);
-                if (!ResourceLocation.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "' (use a-z 0-9 _ - . /)");
+                if (!Identifier.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "' (use a-z 0-9 _ - . /)");
                 mods.add(new Mod(modName,
-                        ResourceLocation.parse(GsonHelper.getAsString(m, "attribute").toLowerCase(Locale.ROOT)),
+                        Identifier.parse(GsonHelper.getAsString(m, "attribute").toLowerCase(Locale.ROOT)),
                         parseOperation(GsonHelper.getAsString(m, "operation", "multiply_total")), min, max));
             }
             sections.put(c, List.copyOf(mods));
@@ -129,7 +129,7 @@ public record Affix(String name, Type type, int weight, String group, Map<Catego
             else forTools.add(f.getAsString().toLowerCase(Locale.ROOT));
             for (String t : forTools) {
                 String rl = t.startsWith("#") ? t.substring(1) : t;
-                if (!t.equals("weapon") && !t.equals("digger") && ResourceLocation.tryParse(rl) == null)
+                if (!t.equals("weapon") && !t.equals("digger") && Identifier.tryParse(rl) == null)
                     throw new IllegalArgumentException("invalid \"for\" entry '" + t + "' (use weapon, digger, #tag or an item id)");
             }
         }

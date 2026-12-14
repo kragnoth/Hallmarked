@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.resonant",
   "group": "reach",
-  "material": {
-    "tag": "c:gems/amethyst"
-  },
+  "material": "#c:gems/amethyst",
   "tool": {
     "modifiers": [
       {

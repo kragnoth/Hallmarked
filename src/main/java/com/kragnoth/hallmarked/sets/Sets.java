@@ -25,7 +25,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -82,16 +82,17 @@ public final class Sets {
         stack.set(HMRegistries.ROLLED.get(), true);
         stack.remove(HMRegistries.UNAPPRAISED.get());
         stack.remove(HMRegistries.UNIQUE.get());
-        if (piece.dye() != null) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(piece.dye(), false));
+        if (piece.dye() != null) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(piece.dye()));
         if (piece.baseColor() != null) stack.set(DataComponents.BASE_COLOR, piece.baseColor());
         if (piece.glint()) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        if (piece.fireResistant()) stack.set(DataComponents.FIRE_RESISTANT, net.minecraft.util.Unit.INSTANCE);
+        if (piece.fireResistant()) stack.set(DataComponents.DAMAGE_RESISTANT,
+                new net.minecraft.world.item.component.DamageResistant(net.minecraft.tags.DamageTypeTags.IS_FIRE));
         if (!piece.baseStats().isEmpty()) stack.set(DataComponents.ATTRIBUTE_MODIFIERS, baseModifiers(stack, piece.baseStats()));
         if (piece.trimPattern() != null && piece.trimMaterial() != null) {
             if (access == null && ServerLifecycleHooks.getCurrentServer() != null) access = ServerLifecycleHooks.getCurrentServer().registryAccess();
             if (access != null) {
-                var pattern = access.registryOrThrow(Registries.TRIM_PATTERN).getHolder(ResourceKey.create(Registries.TRIM_PATTERN, piece.trimPattern()));
-                var material = access.registryOrThrow(Registries.TRIM_MATERIAL).getHolder(ResourceKey.create(Registries.TRIM_MATERIAL, piece.trimMaterial()));
+                var pattern = access.lookupOrThrow(Registries.TRIM_PATTERN).getHolder(ResourceKey.create(Registries.TRIM_PATTERN, piece.trimPattern()));
+                var material = access.lookupOrThrow(Registries.TRIM_MATERIAL).getHolder(ResourceKey.create(Registries.TRIM_MATERIAL, piece.trimMaterial()));
                 if (pattern.isPresent() && material.isPresent()) {
                     stack.set(DataComponents.TRIM, new ArmorTrim(material.get(), pattern.get(), false));
                 }
@@ -110,7 +111,7 @@ public final class Sets {
         var ADD = AttributeModifier.Operation.ADD_VALUE;
         if (stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor) {
             var group = net.minecraft.world.entity.EquipmentSlotGroup.bySlot(armor.getEquipmentSlot());
-            ResourceLocation id = ResourceLocation.withDefaultNamespace("armor." + armor.getType().getName());
+            Identifier id = Identifier.withDefaultNamespace("armor." + armor.getType().getName());
             stats.forEach((k, v) -> {
                 switch (k) {
                     case "armor" -> b.add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, new AttributeModifier(id, v, ADD), group);
@@ -139,7 +140,7 @@ public final class Sets {
     /** When gear is graded from a source, it may turn out to be a set piece whose base item it already is. */
     public static boolean tryRoll(ItemStack stack, String source, RandomSource random) {
         if (Grading.GRADES.get(SET_GRADE) == null) return false;
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         for (GearSet set : STORE.all()) {
             double c = set.chance(source);
             if (c <= 0) continue;
@@ -162,9 +163,12 @@ public final class Sets {
             SetPiece p = s.isEmpty() ? null : pieceOf(s);
             if (p != null) out.computeIfAbsent(p.set(), k -> new HashSet<>()).add(p.piece());
         };
-        player.getInventory().items.forEach(add);
-        player.getInventory().armor.forEach(add);
-        player.getInventory().offhand.forEach(add);
+        player.getInventory().getNonEquipmentItems().forEach(add);
+        // 26.1.2: armor and offhand live in the player's equipment
+        for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
+                net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET,
+                net.minecraft.world.entity.EquipmentSlot.OFFHAND}) add.accept(player.getItemBySlot(slot));
         for (int i = 0; i < player.getEnderChestInventory().getContainerSize(); i++) add.accept(player.getEnderChestInventory().getItem(i));
         if (Hallmarked.curiosLoaded()) CuriosCompat.equipped(player).forEach(add);
         return out;
@@ -258,7 +262,7 @@ public final class Sets {
      * Adds set pieces to a loot roll from a table the set lists, chance scaled by luck (the table's loot-odds luck
      * plus the looter's): x(1 + LuckFactor * luck), never below a quarter of the base chance.
      */
-    public static void inject(List<ItemStack> loot, ResourceLocation table, double luck, RandomSource random, @Nullable RegistryAccess access,
+    public static void inject(List<ItemStack> loot, Identifier table, double luck, RandomSource random, @Nullable RegistryAccess access,
                               @Nullable Player player) {
         if (Grading.GRADES.get(SET_GRADE) == null) return;
         double total = luck + com.kragnoth.hallmarked.tier.LootOdds.forTable(table).luck();
@@ -301,7 +305,7 @@ public final class Sets {
      * sets want right now; extras are removed, missing or changed ones are (re)added.
      */
     public static void syncBonuses(Player player) {
-        Map<ResourceLocation, Desired> desired = new HashMap<>();
+        Map<Identifier, Desired> desired = new HashMap<>();
         for (var e : active(player).entrySet()) {
             String setPath = e.getKey().name().replace(':', '.').toLowerCase(java.util.Locale.ROOT);
             for (GearSet.Bonus b : e.getValue().bonuses()) {
@@ -309,7 +313,7 @@ public final class Sets {
                 for (Affix.Mod m : b.modifiers()) {
                     var attr = m.attribute();
                     if (attr.isEmpty()) continue;
-                    ResourceLocation id = Hallmarked.id(BONUS_PREFIX + setPath + "/" + b.pieces() + (b.perPiece() ? "p" : "") + "/" + m.name());
+                    Identifier id = Hallmarked.id(BONUS_PREFIX + setPath + "/" + b.pieces() + (b.perPiece() ? "p" : "") + "/" + m.name());
                     desired.put(id, new Desired(attr.get(), new AttributeModifier(id, m.min() * mult, m.operation())));
                 }
             }
@@ -318,7 +322,7 @@ public final class Sets {
             AttributeInstance inst = player.getAttribute(attrHolder);
             if (inst == null) continue;
             for (AttributeModifier mod : List.copyOf(inst.getModifiers())) {
-                ResourceLocation id = mod.id();
+                Identifier id = mod.id();
                 if (!id.getNamespace().equals(Hallmarked.MODID) || !id.getPath().startsWith(BONUS_PREFIX)) continue;
                 Desired d = desired.get(id);
                 if (d == null || !d.attr().equals(attrHolder) || d.mod().amount() != mod.amount() || d.mod().operation() != mod.operation()) {

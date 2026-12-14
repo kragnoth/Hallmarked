@@ -5,7 +5,7 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
 /**
@@ -19,7 +19,7 @@ import net.minecraft.util.GsonHelper;
  * }</pre>
  * {@code for} narrows tools exactly like an affix's; {@code lesser}/{@code greater} are the levels each grants.
  */
-public record CharmDef(String name, ResourceLocation enchantment, int weight, List<String> forTools,
+public record CharmDef(String name, Identifier enchantment, int weight, List<String> forTools,
                        int lesserLevel, int greaterLevel, JsonObject source) {
 
     public int levelFor(int tier) {
@@ -33,11 +33,11 @@ public record CharmDef(String name, ResourceLocation enchantment, int weight, Li
         return probe.fits(stack);
     }
 
-    public static CharmDef parse(ResourceLocation id, JsonObject json) {
+    public static CharmDef parse(Identifier id, JsonObject json) {
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".charm." + id.getPath().replace('/', '.'));
         Strict.warnUnknownKeys(id, json, java.util.Set.of("name", "enchantment", "weight", "for", "lesser", "greater",
                 "requires_mods", "enabled"), "Charm");
-        ResourceLocation ench = ResourceLocation.parse(GsonHelper.getAsString(json, "enchantment").toLowerCase(Locale.ROOT));
+        Identifier ench = Identifier.parse(GsonHelper.getAsString(json, "enchantment").toLowerCase(Locale.ROOT));
         List<String> forTools = new ArrayList<>();
         if (json.has("for")) {
             JsonElement f = json.get("for");

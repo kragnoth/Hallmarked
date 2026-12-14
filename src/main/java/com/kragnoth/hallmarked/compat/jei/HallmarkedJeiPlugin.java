@@ -11,9 +11,8 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
@@ -24,7 +23,7 @@ public class HallmarkedJeiPlugin implements IModPlugin {
             RecipeType.create(Hallmarked.MODID, "reforge_material", ReforgeMaterialRecipe.class);
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return Hallmarked.id("jei");
     }
 
@@ -36,10 +35,9 @@ public class HallmarkedJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration reg) {
-        var level = Minecraft.getInstance().level;
-        if (level != null) {
-            List<ReforgeMaterialRecipe> recipes = level.getRecipeManager()
-                    .getAllRecipesFor(HMRegistries.REFORGE_MATERIAL_TYPE.get()).stream()
+        {
+            List<ReforgeMaterialRecipe> recipes = com.kragnoth.hallmarked.recipe.HMRecipeAccess
+                    .clientByType(HMRegistries.REFORGE_MATERIAL_TYPE.get()).stream()
                     .map(RecipeHolder::value)
                     // Specific recipes first, catch-alls last.
                     .sorted((a, b) -> Boolean.compare(a.isCatchAll(), b.isCatchAll()))

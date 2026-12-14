@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.quartz_honed",
   "group": "edge",
-  "material": {
-    "tag": "c:gems/quartz"
-  },
+  "material": "#c:gems/quartz",
   "tool": {
     "modifiers": []
   },

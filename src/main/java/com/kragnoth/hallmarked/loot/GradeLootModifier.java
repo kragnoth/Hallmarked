@@ -2,7 +2,6 @@ package com.kragnoth.hallmarked.loot;
 
 import com.kragnoth.hallmarked.config.HallmarkedConfig;
 import com.kragnoth.hallmarked.grade.Grading;
-import com.kragnoth.hallmarked.registry.HMRegistries;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;

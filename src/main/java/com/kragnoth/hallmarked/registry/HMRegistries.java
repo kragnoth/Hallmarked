@@ -16,7 +16,6 @@ import com.mojang.serialization.MapCodec;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -28,7 +27,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -62,7 +60,7 @@ public final class HMRegistries {
             EFFECTS.register("bleeding", com.kragnoth.hallmarked.proc.BleedingEffect::new);
     public static final DeferredRegister<net.minecraft.world.entity.ai.village.poi.PoiType> POI_TYPES =
             DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, Hallmarked.MODID);
-    public static final DeferredRegister<net.minecraft.world.entity.npc.VillagerProfession> PROFESSIONS =
+    public static final DeferredRegister<net.minecraft.world.entity.npc.villager.VillagerProfession> PROFESSIONS =
             DeferredRegister.create(Registries.VILLAGER_PROFESSION, Hallmarked.MODID);
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Hallmarked.MODID);
@@ -163,10 +161,10 @@ public final class HMRegistries {
 
     public static final DeferredHolder<RecipeType<?>, RecipeType<ReforgeMaterialRecipe>> REFORGE_MATERIAL_TYPE =
             RECIPE_TYPES.register("reforge_material", () -> RecipeType.simple(Hallmarked.id("reforge_material")));
-    public static final DeferredHolder<RecipeSerializer<?>, ReforgeMaterialRecipe.Serializer> REFORGE_MATERIAL_SERIALIZER =
-            RECIPE_SERIALIZERS.register("reforge_material", ReforgeMaterialRecipe.Serializer::new);
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ReforgeMaterialRecipe>> REFORGE_MATERIAL_SERIALIZER =
+            RECIPE_SERIALIZERS.register("reforge_material", () -> ReforgeMaterialRecipe.SERIALIZER);
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<com.kragnoth.hallmarked.inlay.InlayRecipe>> INLAY_SERIALIZER =
-            RECIPE_SERIALIZERS.register("inlay", com.kragnoth.hallmarked.inlay.InlayRecipe.Serializer::new);
+            RECIPE_SERIALIZERS.register("inlay", () -> com.kragnoth.hallmarked.inlay.InlayRecipe.SERIALIZER);
     public static final DeferredHolder<IngredientType<?>, IngredientType<GradedIngredient>> GRADED_INGREDIENT =
             INGREDIENT_TYPES.register("graded", () -> new IngredientType<>(GradedIngredient.CODEC, GradedIngredient.STREAM_CODEC));
 
@@ -177,53 +175,56 @@ public final class HMRegistries {
             () -> new RangedAttribute("attribute.hallmarked.damage_resistance", 1.0, 0.0, 100.0).setSyncable(true));
 
     // ---- Blocks / items --------------------------------------------------------------------
-    public static final DeferredBlock<AssayAnvilBlock> ASSAY_ANVIL = BLOCKS.register("assay_anvil", AssayAnvilBlock::new);
+    public static final DeferredBlock<AssayAnvilBlock> ASSAY_ANVIL = BLOCKS.registerBlock("assay_anvil", AssayAnvilBlock::new);
     public static final DeferredItem<BlockItem> ASSAY_ANVIL_ITEM = ITEMS.registerSimpleBlockItem(ASSAY_ANVIL);
     public static final DeferredBlock<com.kragnoth.hallmarked.tempering.AshenAltarBlock> ASHEN_ALTAR =
-            BLOCKS.register("ashen_altar", com.kragnoth.hallmarked.tempering.AshenAltarBlock::new);
+            BLOCKS.registerBlock("ashen_altar", com.kragnoth.hallmarked.tempering.AshenAltarBlock::new);
     public static final DeferredItem<BlockItem> ASHEN_ALTAR_ITEM = ITEMS.registerSimpleBlockItem(ASHEN_ALTAR);
-    public static final DeferredItem<Item> EMERALD_RING = ITEMS.registerSimpleItem("emerald_ring", new Item.Properties().stacksTo(1));
-    public static final DeferredItem<Item> EMERALD_AMULET = ITEMS.registerSimpleItem("emerald_amulet", new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> EMERALD_RING = ITEMS.registerSimpleItem("emerald_ring", () -> new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> EMERALD_AMULET = ITEMS.registerSimpleItem("emerald_amulet", () -> new Item.Properties().stacksTo(1));
     /** Universal inlay template, consumed at the smithing table. */
-    public static final DeferredItem<Item> SMITHS_STAMP = ITEMS.registerSimpleItem("smiths_stamp", new Item.Properties());
+    public static final DeferredItem<Item> SMITHS_STAMP = ITEMS.registerSimpleItem("smiths_stamp", () -> new Item.Properties());
     /** Salvaged from unwanted gear at a grindstone; makes stamps and works as a reforge material. */
-    public static final DeferredItem<Item> SMITHS_SCRAP = ITEMS.registerSimpleItem("smiths_scrap", new Item.Properties());
+    public static final DeferredItem<Item> SMITHS_SCRAP = ITEMS.registerSimpleItem("smiths_scrap", () -> new Item.Properties());
     /** Rare template: applies one extra, permanent inlay regardless of free slots. */
     public static final DeferredItem<Item> GEARWRIGHTS_SEAL = ITEMS.registerSimpleItem("gearwrights_seal",
-            new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)
+            () -> new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)
                     .component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 
     public static final DeferredBlock<com.kragnoth.hallmarked.gamble.MountebankCofferBlock> MOUNTEBANK_COFFER =
-            BLOCKS.register("mountebank_coffer", com.kragnoth.hallmarked.gamble.MountebankCofferBlock::new);
+            BLOCKS.registerBlock("mountebank_coffer", com.kragnoth.hallmarked.gamble.MountebankCofferBlock::new);
     /** Can't go inside other container items (coffers, shulkers, bundles, backpacks): a coffer item carries its contents. */
-    public static final DeferredItem<BlockItem> MOUNTEBANK_COFFER_ITEM = ITEMS.register("mountebank_coffer",
-            () -> (BlockItem) new BlockItem(MOUNTEBANK_COFFER.get(), new Item.Properties()) {
+    public static final DeferredItem<BlockItem> MOUNTEBANK_COFFER_ITEM = ITEMS.registerItem("mountebank_coffer",
+            p -> (BlockItem) new BlockItem(MOUNTEBANK_COFFER.get(), p) {
                 @Override
                 public boolean canFitInsideContainerItems() {
                     return false;
                 }
-            });
+            }, p -> p.useBlockDescriptionPrefix());
     /** Earned by handing a Mountebank set pieces; buys a Sworn Parcel. */
     public static final DeferredItem<Item> MOUNTEBANK_TOKEN = ITEMS.registerSimpleItem("mountebank_token",
-            new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+            () -> new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
     public static final DeferredItem<com.kragnoth.hallmarked.gamble.ParcelItem> PARCEL_ITEM =
-            ITEMS.register("parcel", com.kragnoth.hallmarked.gamble.ParcelItem::new);
+            ITEMS.registerItem("parcel", com.kragnoth.hallmarked.gamble.ParcelItem::new);
 
     public static final DeferredHolder<net.minecraft.world.entity.ai.village.poi.PoiType, net.minecraft.world.entity.ai.village.poi.PoiType> MOUNTEBANK_POI =
             POI_TYPES.register("mountebank_coffer", () -> new net.minecraft.world.entity.ai.village.poi.PoiType(
                     com.google.common.collect.ImmutableSet.copyOf(MOUNTEBANK_COFFER.get().getStateDefinition().getPossibleStates()), 1, 1));
-    public static final DeferredHolder<net.minecraft.world.entity.npc.VillagerProfession, net.minecraft.world.entity.npc.VillagerProfession> MOUNTEBANK =
-            PROFESSIONS.register("mountebank", () -> new net.minecraft.world.entity.npc.VillagerProfession("mountebank",
+    public static final DeferredHolder<net.minecraft.world.entity.npc.villager.VillagerProfession, net.minecraft.world.entity.npc.villager.VillagerProfession> MOUNTEBANK =
+            // 26.1.2: the name is a component; no trade sets (VillagerTradesMixin adds the parcel offers).
+            PROFESSIONS.register("mountebank", () -> new net.minecraft.world.entity.npc.villager.VillagerProfession(
+                    Component.translatable("entity.minecraft.villager.hallmarked.mountebank"),
                     h -> h.is(MOUNTEBANK_POI.getKey()), h -> h.is(MOUNTEBANK_POI.getKey()),
                     com.google.common.collect.ImmutableSet.of(), com.google.common.collect.ImmutableSet.of(),
-                    net.minecraft.sounds.SoundEvents.VILLAGER_WORK_CARTOGRAPHER));
+                    net.minecraft.sounds.SoundEvents.VILLAGER_WORK_CARTOGRAPHER,
+                    it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.kragnoth.hallmarked.gamble.CofferBlockEntity>> MOUNTEBANK_COFFER_BE =
             BLOCK_ENTITIES.register("mountebank_coffer",
-                    () -> BlockEntityType.Builder.of(com.kragnoth.hallmarked.gamble.CofferBlockEntity::new, MOUNTEBANK_COFFER.get()).build(null));
+                    () -> new BlockEntityType<>(com.kragnoth.hallmarked.gamble.CofferBlockEntity::new, java.util.Set.of(MOUNTEBANK_COFFER.get())));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AssayAnvilBlockEntity>> ASSAY_ANVIL_BE =
             BLOCK_ENTITIES.register("assay_anvil",
-                    () -> BlockEntityType.Builder.of(AssayAnvilBlockEntity::new, ASSAY_ANVIL.get()).build(null));
+                    () -> new BlockEntityType<>(AssayAnvilBlockEntity::new, java.util.Set.of(ASSAY_ANVIL.get())));
 
     public static final DeferredHolder<MenuType<?>, MenuType<AssayAnvilMenu>> ASSAY_ANVIL_MENU =
             MENUS.register("assay_anvil", () -> IMenuTypeExtension.create(AssayAnvilMenu::new));
@@ -269,7 +270,7 @@ public final class HMRegistries {
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ASSAY_ANVIL_BE.get(),
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ASSAY_ANVIL_BE.get(),
                 (be, side) -> be.automationHandler());
     }
 }

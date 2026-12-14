@@ -4,7 +4,6 @@ import com.kragnoth.hallmarked.api.event.GradeRollEvent;
 import com.kragnoth.hallmarked.api.event.ItemGradedEvent;
 import com.kragnoth.hallmarked.config.HallmarkedConfig;
 import com.kragnoth.hallmarked.quality.Equipment;
-import com.kragnoth.hallmarked.quality.Reforging;
 import com.kragnoth.hallmarked.registry.HMRegistries;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -21,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /** Rolls grades and affixes, and keeps the item's display name in step with them. */
 public final class Grading {
@@ -84,7 +83,7 @@ public final class Grading {
     /** Where and for whom a roll happens; any field may be null. */
     /** @param table the loot table being rolled, when the item comes from one (for per-table odds) */
     public record Context(@Nullable Player player, @Nullable Level level, @Nullable Vec3 pos,
-                          @Nullable net.minecraft.resources.ResourceLocation table) {
+                          @Nullable net.minecraft.resources.Identifier table) {
         public static final Context NONE = new Context(null, null, null);
 
         public Context(@Nullable Player player, @Nullable Level level, @Nullable Vec3 pos) {
@@ -351,11 +350,13 @@ public final class Grading {
     public static void announce(net.minecraft.server.level.ServerPlayer player, ItemStack stack, Grade g) {
         Grade.Announce a = g.announce();
         net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getHolder(a.sound()).ifPresent(sound ->
-                player.playNotifySound(sound.value(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, a.pitch()));
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(sound,
+                        net.minecraft.sounds.SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), 1.0F, a.pitch(),
+                        player.getRandom().nextLong())));
         Component gradeName = Component.translatable(g.name()).withStyle(g.color());
-        player.displayClientMessage(Component.translatable("hallmarked.announce.found", gradeName, stack.getHoverName()), true);
-        if (a.serverWide() && player.getServer() != null) {
-            player.getServer().getPlayerList().broadcastSystemMessage(
+        player.sendSystemMessage(Component.translatable("hallmarked.announce.found", gradeName, stack.getHoverName()), true);
+        if (a.serverWide()) {
+            player.level().getServer().getPlayerList().broadcastSystemMessage(
                     Component.translatable("hallmarked.announce.server", player.getDisplayName(), gradeName, stack.getHoverName()), false);
         }
     }
@@ -483,7 +484,7 @@ public final class Grading {
             if (server == null) return List.of();
             access = server.registryAccess();
         }
-        var registry = access.registry(net.minecraft.core.registries.Registries.ENCHANTMENT).orElse(null);
+        var registry = access.lookup(net.minecraft.core.registries.Registries.ENCHANTMENT).orElse(null);
         if (registry == null) return List.of();
         List<GradeData.Charm> out = new ArrayList<>();
         List<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>> taken = new ArrayList<>();
@@ -730,9 +731,12 @@ public final class Grading {
     /** Before our first rename, stash any item_name that was patched onto this stack by someone else. */
     private static void captureBaseName(ItemStack stack) {
         if (stack.has(HMRegistries.BASE_NAME.get())) return;
-        var patched = stack.getComponentsPatch().get(DataComponents.ITEM_NAME);
+        // 26.1.2: DataComponentPatch has no get(type); find the entry (present = patched in, empty = removed).
+        java.util.Optional<?> patched = null;
+        for (var e : stack.getComponentsPatch().entrySet())
+            if (e.getKey() == DataComponents.ITEM_NAME) patched = e.getValue();
         if (patched == null || patched.isEmpty()) return;
-        Component c = patched.get();
+        Component c = (Component) patched.get();
         if (!isOurName(c)) stack.set(HMRegistries.BASE_NAME.get(), c);
     }
 

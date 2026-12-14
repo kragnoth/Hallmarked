@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.sprung",
   "group": "fall",
-  "material": {
-    "tag": "c:slime_balls"
-  },
+  "material": "#c:slime_balls",
   "boots": {
     "modifiers": [
       {

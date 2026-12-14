@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -26,7 +26,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
@@ -42,26 +41,32 @@ public final class CommonEvents {
 
     // ---- Data loading & sync ---------------------------------------------------------------
 
+    /**
+     * 26.1.2: AddServerReloadListenersEvent; every listener needs a key. Inlays load before recipes: the one inlay
+     * smithing recipe builds its template / base / addition ingredients from them, and vanilla turns those into the
+     * smithing slot filters when recipes finish loading.
+     */
     @SubscribeEvent
-    public static void onAddReloadListeners(AddReloadListenerEvent event) {
-        event.addListener(new Qualities.Loader());
-        event.addListener(Grading.GRADES.loader());
-        event.addListener(Grading.AFFIXES.loader());
-        event.addListener(Grading.FUSIONS.loader());
-        event.addListener(Grading.WORKMANSHIP.loader());
-        event.addListener(Grading.CHARMS.loader());
-        event.addListener(Grading.CANTRIPS.loader());
-        event.addListener(Grading.MATERIALS.loader());
-        event.addListener(com.kragnoth.hallmarked.inlay.Inlays.STORE.loader());
-        event.addListener(Grading.UNIQUES.loader());
-        event.addListener(com.kragnoth.hallmarked.quality.Conversion.STORE.loader());
-        event.addListener(com.kragnoth.hallmarked.tier.ItemTier.STORE.loader());
-        event.addListener(com.kragnoth.hallmarked.tier.LootOdds.STORE.loader());
-        event.addListener(com.kragnoth.hallmarked.gamble.Parcel.STORE.loader());
-        event.addListener(com.kragnoth.hallmarked.sets.Sets.STORE.loader());
-        event.addListener(Grading.REGIONS.loader());
-        event.addListener(com.kragnoth.hallmarked.tempering.Tempering.OUTCOMES.loader());
-        event.addListener(new com.kragnoth.hallmarked.grade.TitleWords.Loader());
+    public static void onAddReloadListeners(net.neoforged.neoforge.event.AddServerReloadListenersEvent event) {
+        event.addListener(Hallmarked.id("qualities"), new Qualities.Loader());
+        event.addListener(Hallmarked.id("grades"), Grading.GRADES.loader());
+        event.addListener(Hallmarked.id("affixes"), Grading.AFFIXES.loader());
+        event.addListener(Hallmarked.id("fusions"), Grading.FUSIONS.loader());
+        event.addListener(Hallmarked.id("workmanship"), Grading.WORKMANSHIP.loader());
+        event.addListener(Hallmarked.id("charms"), Grading.CHARMS.loader());
+        event.addListener(Hallmarked.id("cantrips"), Grading.CANTRIPS.loader());
+        event.addListener(Hallmarked.id("materials"), Grading.MATERIALS.loader());
+        event.addListener(Hallmarked.id("inlays"), com.kragnoth.hallmarked.inlay.Inlays.STORE.loader());
+        event.addListener(Hallmarked.id("uniques"), Grading.UNIQUES.loader());
+        event.addListener(Hallmarked.id("quality_conversions"), com.kragnoth.hallmarked.quality.Conversion.STORE.loader());
+        event.addListener(Hallmarked.id("item_tiers"), com.kragnoth.hallmarked.tier.ItemTier.STORE.loader());
+        event.addListener(Hallmarked.id("loot_odds"), com.kragnoth.hallmarked.tier.LootOdds.STORE.loader());
+        event.addListener(Hallmarked.id("parcels"), com.kragnoth.hallmarked.gamble.Parcel.STORE.loader());
+        event.addListener(Hallmarked.id("sets"), com.kragnoth.hallmarked.sets.Sets.STORE.loader());
+        event.addListener(Hallmarked.id("regions"), Grading.REGIONS.loader());
+        event.addListener(Hallmarked.id("tempering"), com.kragnoth.hallmarked.tempering.Tempering.OUTCOMES.loader());
+        event.addListener(Hallmarked.id("titles"), new com.kragnoth.hallmarked.grade.TitleWords.Loader());
+        event.addDependency(Hallmarked.id("inlays"), net.neoforged.neoforge.resource.VanillaServerListeners.RECIPES);
     }
 
     /** Fires for each joining player and for everyone after /reload. */
@@ -241,7 +246,7 @@ public final class CommonEvents {
      * ones are (re)added. Nothing to drift out of step after respawns, crashes or other mods copying attributes.
      */
     private static void syncBaubles(ServerPlayer player) {
-        Map<ResourceLocation, Desired> desired = new HashMap<>();
+        Map<Identifier, Desired> desired = new HashMap<>();
         List<ItemStack> worn = CuriosCompat.equipped(player);
         for (int slot = 0; slot < worn.size(); slot++) {
             ItemStack stack = worn.get(slot);
@@ -250,7 +255,7 @@ public final class CommonEvents {
                     HallmarkedConfig.AUTO_REFORGE_CHANCE.get(), HallmarkedConfig.GRADING.get());
             for (Marks.Entry e : Marks.of(stack)) {
                 if (e.slot() != null) continue;
-                ResourceLocation id = Hallmarked.id(BAUBLE_PREFIX + slot + "/" + e.modifier().id().getPath());
+                Identifier id = Hallmarked.id(BAUBLE_PREFIX + slot + "/" + e.modifier().id().getPath());
                 desired.put(id, new Desired(e.attribute(), new AttributeModifier(id, e.modifier().amount(), e.modifier().operation())));
             }
         }
@@ -260,7 +265,7 @@ public final class CommonEvents {
             AttributeInstance inst = player.getAttribute(holder);
             if (inst == null) return;
             for (AttributeModifier mod : List.copyOf(inst.getModifiers())) {
-                ResourceLocation id = mod.id();
+                Identifier id = mod.id();
                 if (!id.getNamespace().equals(Hallmarked.MODID) || !id.getPath().startsWith(BAUBLE_PREFIX)) continue;
                 Desired d = desired.get(id);
                 if (d == null || !d.attribute().unwrapKey().equals(holder.unwrapKey())) inst.removeModifier(id);

@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Matches items by Hallmarked grade and/or quality. Usable anywhere an ingredient is: vanilla recipes,
@@ -35,7 +35,7 @@ public record GradedIngredient(Ingredient items, Optional<String> minGrade, Opti
                                Optional<String> quality) implements ICustomIngredient {
 
     public static final MapCodec<GradedIngredient> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Ingredient.CODEC_NONEMPTY.fieldOf("items").forGetter(GradedIngredient::items),
+            Ingredient.CODEC.fieldOf("items").forGetter(GradedIngredient::items),
             Codec.STRING.optionalFieldOf("min_grade").forGetter(GradedIngredient::minGrade),
             Codec.STRING.optionalFieldOf("max_grade").forGetter(GradedIngredient::maxGrade),
             Codec.STRING.optionalFieldOf("quality").forGetter(GradedIngredient::quality)
@@ -77,12 +77,26 @@ public record GradedIngredient(Ingredient items, Optional<String> minGrade, Opti
         return common != null ? common.rank() : 1;
     }
 
-    /** Display stacks are stamped with the minimum grade/quality so JEI shows what's required. */
+    /** 26.1.2: the matching items are holders; the stamped stacks below are only for display. */
     @Override
-    public Stream<ItemStack> getItems() {
+    public Stream<net.minecraft.core.Holder<net.minecraft.world.item.Item>> items() {
+        return items.items();
+    }
+
+    /** Display stacks are stamped with the minimum grade/quality so JEI / the recipe book show what's required. */
+    @Override
+    public net.minecraft.world.item.crafting.display.SlotDisplay display() {
+        return new net.minecraft.world.item.crafting.display.SlotDisplay.Composite(displayStacks()
+                .map(s -> (net.minecraft.world.item.crafting.display.SlotDisplay)
+                        new net.minecraft.world.item.crafting.display.SlotDisplay.ItemStackSlotDisplay(
+                                net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(s)))
+                .toList());
+    }
+
+    public Stream<ItemStack> displayStacks() {
         // Stamped by name, not by lookup: NeoForge caches these, possibly before grade data has loaded.
         @Nullable String min = minGrade.map(GradedIngredient::fullGradeName).orElse(null);
-        List<ItemStack> base = List.of(items.getItems());
+        List<ItemStack> base = List.of(items.items().map(net.minecraft.world.item.ItemStack::new).toArray(net.minecraft.world.item.ItemStack[]::new));
         return base.stream().map(s -> {
             ItemStack c = s.copy();
             if (min != null) c.set(HMRegistries.GRADE.get(), new GradeData(min, List.of(), "", ""));

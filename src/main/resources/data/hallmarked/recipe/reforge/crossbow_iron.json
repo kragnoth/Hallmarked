@@ -1,9 +1,5 @@
 {
   "type": "hallmarked:reforge_material",
-  "equipment": {
-    "tag": "c:tools/crossbow"
-  },
-  "material": {
-    "item": "minecraft:iron_ingot"
-  }
+  "equipment": "#c:tools/crossbow",
+  "material": "minecraft:iron_ingot"
 }

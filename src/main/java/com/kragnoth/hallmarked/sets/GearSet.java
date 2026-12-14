@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.DyeColor;
 
@@ -47,8 +47,8 @@ public record GearSet(String name, ChatFormatting color, Map<String, Double> cha
      * @param durability replaces the item's own max durability (before the Set grade's multiplier)
      * @param fireResistant survives fire and lava as an item, like netherite
      */
-    public record Piece(String key, String name, ResourceLocation item, @Nullable Integer dye,
-                        @Nullable ResourceLocation trimPattern, @Nullable ResourceLocation trimMaterial,
+    public record Piece(String key, String name, Identifier item, @Nullable Integer dye,
+                        @Nullable Identifier trimPattern, @Nullable Identifier trimMaterial,
                         @Nullable DyeColor baseColor, boolean glint, List<Affix.Mod> modifiers,
                         Map<String, Double> baseStats, @Nullable Integer durability, boolean fireResistant) implements Sectioned {
         @Override public boolean has(Category c) { return true; }
@@ -70,7 +70,7 @@ public record GearSet(String name, ChatFormatting color, Map<String, Double> cha
      * (empty: any).
      */
     public record TableEntry(List<String> tables, double chance, List<String> pieces) {
-        public boolean matches(ResourceLocation table) {
+        public boolean matches(Identifier table) {
             String id = table.toString();
             for (String t : tables) if (t.endsWith("*") ? id.startsWith(t.substring(0, t.length() - 1)) : id.equals(t)) return true;
             return false;
@@ -87,7 +87,7 @@ public record GearSet(String name, ChatFormatting color, Map<String, Double> cha
         return null;
     }
 
-    public static GearSet parse(ResourceLocation id, JsonObject json) {
+    public static GearSet parse(Identifier id, JsonObject json) {
         Strict.warnUnknownKeys(id, json, Set.of("name", "color", "chance", "pieces", "bonuses", "tables"), "Set");
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".set." + id.getPath().replace('/', '.'));
         ChatFormatting color = ChatFormatting.getByName(GsonHelper.getAsString(json, "color", "green"));
@@ -109,15 +109,15 @@ public record GearSet(String name, ChatFormatting color, Map<String, Double> cha
             }
             String key = GsonHelper.getAsString(p, "key");
             Integer dye = p.has("dye") ? Integer.parseInt(GsonHelper.getAsString(p, "dye").replace("#", ""), 16) : null;
-            ResourceLocation pattern = null, material = null;
+            Identifier pattern = null, material = null;
             if (p.has("trim")) {
                 JsonObject t = GsonHelper.getAsJsonObject(p, "trim");
-                pattern = ResourceLocation.parse(GsonHelper.getAsString(t, "pattern"));
-                material = ResourceLocation.parse(GsonHelper.getAsString(t, "material"));
+                pattern = Identifier.parse(GsonHelper.getAsString(t, "pattern"));
+                material = Identifier.parse(GsonHelper.getAsString(t, "material"));
             }
             DyeColor base = p.has("base_color") ? DyeColor.byName(GsonHelper.getAsString(p, "base_color").toLowerCase(Locale.ROOT), null) : null;
             pieces.add(new Piece(key, GsonHelper.getAsString(p, "name", name + "." + key),
-                    ResourceLocation.parse(GsonHelper.getAsString(p, "item")), dye, pattern, material, base,
+                    Identifier.parse(GsonHelper.getAsString(p, "item")), dye, pattern, material, base,
                     GsonHelper.getAsBoolean(p, "glint", false), mods(id, p, name + "_" + key), Map.copyOf(baseStats),
                     p.has("durability") ? Math.max(1, GsonHelper.getAsInt(p, "durability")) : null,
                     GsonHelper.getAsBoolean(p, "fire_resistant", false)));
@@ -140,7 +140,7 @@ public record GearSet(String name, ChatFormatting color, Map<String, Double> cha
                 JsonObject eo = ee.getAsJsonObject();
                 Strict.warnUnknownKeys(id, eo, Set.of("effect", "amplifier"), "Set effect in");
                 net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
-                        .getHolder(ResourceLocation.parse(GsonHelper.getAsString(eo, "effect")))
+                        .getHolder(Identifier.parse(GsonHelper.getAsString(eo, "effect")))
                         .ifPresent(h -> effects.add(new Effect(h, Math.max(0, Math.min(9, GsonHelper.getAsInt(eo, "amplifier", 0))))));
             }
             bonuses.add(new Bonus(Math.max(1, GsonHelper.getAsInt(b, "pieces", 1)), GsonHelper.getAsBoolean(b, "per_piece", false),
@@ -162,15 +162,15 @@ public record GearSet(String name, ChatFormatting color, Map<String, Double> cha
     }
 
     /** Fixed-value modifiers; attributes from mods that aren't installed are dropped quietly. */
-    private static List<Affix.Mod> mods(ResourceLocation id, JsonObject json, String fallbackPrefix) {
+    private static List<Affix.Mod> mods(Identifier id, JsonObject json, String fallbackPrefix) {
         List<Affix.Mod> out = new ArrayList<>();
         for (JsonElement e : GsonHelper.getAsJsonArray(json, "modifiers", new JsonArray())) {
             JsonObject m = e.getAsJsonObject();
             Strict.warnUnknownKeys(id, m, Strict.MODIFIER_KEYS, "Set modifier in");
             String modName = GsonHelper.getAsString(m, "name").toLowerCase(Locale.ROOT);
-            if (!ResourceLocation.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "'");
+            if (!Identifier.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "'");
             double v = GsonHelper.getAsDouble(m, "value");
-            Affix.Mod mod = new Affix.Mod(modName, ResourceLocation.parse(GsonHelper.getAsString(m, "attribute").toLowerCase(Locale.ROOT)),
+            Affix.Mod mod = new Affix.Mod(modName, Identifier.parse(GsonHelper.getAsString(m, "attribute").toLowerCase(Locale.ROOT)),
                     Strict.operation(GsonHelper.getAsString(m, "operation", "addition")), v, v);
             if (mod.attribute().isPresent()) out.add(mod);
         }

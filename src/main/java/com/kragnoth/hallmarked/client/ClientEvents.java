@@ -25,14 +25,14 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.GatherSkippedAttributeTooltipsEvent;
+import net.neoforged.neoforge.event.GatherSkippedAttributeTooltipsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 public final class ClientEvents {
     private ClientEvents() {}
 
-    @EventBusSubscriber(modid = Hallmarked.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @EventBusSubscriber(modid = Hallmarked.MODID, value = Dist.CLIENT)
     public static final class ModBus {
         @SubscribeEvent
         public static void screens(RegisterMenuScreensEvent e) {
@@ -48,6 +48,12 @@ public final class ClientEvents {
     @EventBusSubscriber(modid = Hallmarked.MODID, value = Dist.CLIENT)
     public static final class GameBus {
         private static final DecimalFormat FMT = new DecimalFormat("#.##");
+
+        /** 26.1.2: synced recipes (see Hallmarked: OnDatapackSyncEvent) for the anvil screen and JEI. */
+        @SubscribeEvent
+        public static void recipes(net.neoforged.neoforge.client.event.RecipesReceivedEvent e) {
+            com.kragnoth.hallmarked.recipe.HMRecipeAccess.setClientRecipes(e.getRecipeMap());
+        }
 
         /** Pull our modifiers out of vanilla's sections; they're listed under the quality and grade instead. */
         @SubscribeEvent
@@ -391,7 +397,7 @@ public final class ClientEvents {
         }
 
         /** Real description from the (data-driven) enchantment registry; key guess only as a fallback. */
-        private static Component enchantmentName(net.minecraft.resources.ResourceLocation id) {
+        private static Component enchantmentName(net.minecraft.resources.Identifier id) {
             var level = net.minecraft.client.Minecraft.getInstance().level;
             if (level != null) {
                 var holder = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getHolder(id);

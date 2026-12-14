@@ -4,7 +4,7 @@ import javax.annotation.Nullable;
 import com.google.gson.JsonObject;
 import com.kragnoth.hallmarked.grade.Strict;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
 /**
@@ -18,14 +18,14 @@ public record Proc(ProcType type, double chanceMin, double chanceMax, double pow
 
     /** True when the proc has no target filter or the other entity is in the filter tag. */
     public boolean targets(net.minecraft.world.entity.LivingEntity other) {
-        return target == null || other.getType().is(target);
+        return target == null || other.is(target);
     }
 
 
     public double chance(float roll) { return chanceMin + (chanceMax - chanceMin) * roll; }
     public double power(float roll) { return powerMin + (powerMax - powerMin) * roll; }
 
-    public static Proc parse(ResourceLocation id, JsonObject json) {
+    public static Proc parse(Identifier id, JsonObject json) {
         Strict.warnUnknownKeys(id, json, Set.of("type", "chance", "power", "duration", "target"), "Proc in");
         String typeId = GsonHelper.getAsString(json, "type");
         ProcType type = ProcType.byId(typeId);
@@ -36,7 +36,7 @@ public record Proc(ProcType type, double chanceMin, double chanceMax, double pow
         if (json.has("target")) {
             String t = GsonHelper.getAsString(json, "target");
             target = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
-                    ResourceLocation.parse(t.startsWith("#") ? t.substring(1) : t));
+                    Identifier.parse(t.startsWith("#") ? t.substring(1) : t));
         }
         return new Proc(type, clamp01(c[0]), clamp01(c[1]), p[0], p[1], Math.max(1, Math.min(20 * 60, GsonHelper.getAsInt(json, "duration", 60))), target);
     }

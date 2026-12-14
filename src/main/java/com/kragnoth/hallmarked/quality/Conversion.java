@@ -7,7 +7,7 @@ import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -26,19 +26,19 @@ import net.minecraft.world.item.ItemStack;
  * {@code operation} defaults to the original modifier's. Negative values are left alone by default, so a penalty that
  * didn't bite before never starts biting.
  */
-public record Conversion(String name, String role, ResourceLocation from, ResourceLocation to, double scale,
+public record Conversion(String name, String role, Identifier from, Identifier to, double scale,
                          @Nullable AttributeModifier.Operation operation, boolean convertNegative, JsonObject source) {
 
     public static final DataStore<Conversion> STORE =
             new DataStore<>("quality_conversions", Conversion::parse, Conversion::name, Conversion::source);
 
-    public static Conversion parse(ResourceLocation id, JsonObject json) {
+    public static Conversion parse(Identifier id, JsonObject json) {
         Strict.warnUnknownKeys(id, json, java.util.Set.of("name", "role", "from", "to", "scale", "operation", "convert_negative"), "Quality conversion");
         String name = GsonHelper.getAsString(json, "name", id.toString());
         String role = GsonHelper.getAsString(json, "role").toLowerCase(Locale.ROOT);
         if (!role.equals("weapon") && !role.equals("digger")) throw new IllegalArgumentException("role must be weapon or digger");
-        ResourceLocation from = ResourceLocation.parse(GsonHelper.getAsString(json, "from"));
-        ResourceLocation to = ResourceLocation.parse(GsonHelper.getAsString(json, "to"));
+        Identifier from = Identifier.parse(GsonHelper.getAsString(json, "from"));
+        Identifier to = Identifier.parse(GsonHelper.getAsString(json, "to"));
         if (BuiltInRegistries.ATTRIBUTE.getHolder(to).isEmpty()) throw new IllegalArgumentException("unknown attribute " + to);
         AttributeModifier.Operation op = json.has("operation") ? Strict.operation(GsonHelper.getAsString(json, "operation")) : null;
         JsonObject source = json.deepCopy();
@@ -61,7 +61,7 @@ public record Conversion(String name, String role, ResourceLocation from, Resour
     }
 
     @Nullable
-    public static Conversion find(@Nullable String role, ResourceLocation attribute, double value) {
+    public static Conversion find(@Nullable String role, Identifier attribute, double value) {
         if (role == null) return null;
         for (Conversion c : STORE.all()) {
             if (c.role.equals(role) && c.from.equals(attribute) && (value > 0 || c.convertNegative)) return c;

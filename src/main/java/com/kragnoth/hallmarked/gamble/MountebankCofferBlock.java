@@ -12,7 +12,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -26,9 +25,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty<Direction>;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 /**
  * The Mountebank's job site: a banded, padlocked coffer that is never opened in front of customers.
@@ -42,11 +42,11 @@ import net.minecraft.world.phys.BlockHitResult;
  * </ul>
  */
 public class MountebankCofferBlock extends BaseEntityBlock {
-    public static final MapCodec<MountebankCofferBlock> CODEC = simpleCodec(p -> new MountebankCofferBlock());
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final MapCodec<MountebankCofferBlock> CODEC = simpleCodec(MountebankCofferBlock::new);
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
-    public MountebankCofferBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(2.5F, 1200.0F));
+    public MountebankCofferBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(2.5F, 1200.0F));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
@@ -85,15 +85,15 @@ public class MountebankCofferBlock extends BaseEntityBlock {
 
     /** Every player-driven break (mining, Ultimine, hammers, paxels) goes through here; non-owners are refused. */
     @Override
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest,
-                                       net.minecraft.world.level.material.FluidState fluid) {
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack toolStack,
+                                       boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
         if (level.getBlockEntity(pos) instanceof CofferBlockEntity be && !be.mayOpen(player)) {
             if (!level.isClientSide()) {
-                player.displayClientMessage(Component.translatable("hallmarked.coffer.locked", be.ownerName()).withStyle(ChatFormatting.GRAY), true);
+                player.sendOverlayMessage(Component.translatable("hallmarked.coffer.locked", be.ownerName()).withStyle(ChatFormatting.GRAY));
             }
             return false;
         }
-        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        return super.onDestroyedByPlayer(state, level, pos, player, toolStack, willHarvest, fluid);
     }
 
     /** Creative breaks drop no loot, so keep a non-empty coffer as an item, as shulker boxes do. */
@@ -125,7 +125,7 @@ public class MountebankCofferBlock extends BaseEntityBlock {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (be.owner() == null) be.setOwner(player); // claim an unowned (pre-lock) coffer
         if (!be.mayOpen(player)) {
-            player.displayClientMessage(Component.translatable("hallmarked.coffer.locked", be.ownerName()).withStyle(ChatFormatting.GRAY), true);
+            player.sendOverlayMessage(Component.translatable("hallmarked.coffer.locked", be.ownerName()).withStyle(ChatFormatting.GRAY));
             level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 1.0f, 1.0f);
             return InteractionResult.CONSUME;
         }
@@ -144,8 +144,8 @@ public class MountebankCofferBlock extends BaseEntityBlock {
 
     // Contents leave inside the dropped coffer item (loot table copy_components), never spilled.
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock())) level.updateNeighbourForOutputSignal(pos, this);
-        super.onRemove(state, level, pos, newState, moved);
+    protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+            boolean movedByPiston) {
+        net.minecraft.world.Containers.updateNeighboursAfterDestroy(state, level, pos);
     }
 }

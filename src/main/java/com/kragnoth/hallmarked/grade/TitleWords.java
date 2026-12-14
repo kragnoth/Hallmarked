@@ -1,6 +1,5 @@
 package com.kragnoth.hallmarked.grade;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.kragnoth.hallmarked.Hallmarked;
@@ -8,7 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.GsonHelper;
@@ -38,16 +37,16 @@ public final class TitleWords {
         return l.get(r.nextInt(l.size()));
     }
 
-    public static final class Loader extends SimpleJsonResourceReloadListener {
+    public static final class Loader extends SimpleJsonResourceReloadListener<JsonElement> {
         public Loader() {
-            super(new Gson(), "titles");
+            super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("titles"));
         }
 
         @Override
-        protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager rm, ProfilerFiller profiler) {
-            List<Map.Entry<ResourceLocation, JsonElement>> entries = new ArrayList<>(files.entrySet());
+        protected void apply(Map<Identifier, JsonElement> files, ResourceManager rm, ProfilerFiller profiler) {
+            List<Map.Entry<Identifier, JsonElement>> entries = new ArrayList<>(files.entrySet());
             entries.sort(Comparator
-                    .comparing((Map.Entry<ResourceLocation, JsonElement> e) -> !e.getKey().getNamespace().equals(Hallmarked.MODID))
+                    .comparing((Map.Entry<Identifier, JsonElement> e) -> !e.getKey().getNamespace().equals(Hallmarked.MODID))
                     .thenComparing(e -> e.getKey().toString()));
             List<String> a = new ArrayList<>(), b = new ArrayList<>();
             for (var e : entries) {

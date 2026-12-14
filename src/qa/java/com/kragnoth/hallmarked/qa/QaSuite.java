@@ -48,7 +48,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -61,8 +61,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerTrades;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.trading.VillagerTrades;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -148,7 +148,7 @@ final class QaSuite {
         switch (phase) {
             case 0 -> {
                 long t0 = System.nanoTime();
-                base = new BlockPos(0, level.getMaxBuildHeight() - 40, 0);
+                base = new BlockPos(0, level.getMaxY() - 40, 0);
                 prepareArena();
                 guard("data", "load check", this::dataCounts);
                 guard("work", "1.23 workmanship / cantrips / materials / tooltip", this::v123Tests);
@@ -210,8 +210,8 @@ final class QaSuite {
             level.setBlock(base.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
             for (int y = 0; y < 5; y++) level.setBlock(base.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
         }
-        alice.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 2.5, 180, 30);
-        bob.moveTo(base.getX() + 0.5, base.getY(), base.getZ() - 1.5, 0, 30);
+        alice.snapTo(base.getX() + 0.5, base.getY(), base.getZ() + 2.5, 180, 30);
+        bob.snapTo(base.getX() + 0.5, base.getY(), base.getZ() - 1.5, 0, 30);
     }
 
     // ---- data -------------------------------------------------------------------------------------
@@ -276,7 +276,7 @@ final class QaSuite {
 
     private void generationFuzz() {
         List<Item> items = gradeable();
-        List<ResourceLocation> tables = new ArrayList<>(server.reloadableRegistries().getKeys(Registries.LOOT_TABLE));
+        List<Identifier> tables = new ArrayList<>(server.reloadableRegistries().getKeys(Registries.LOOT_TABLE));
         info("fuzz", items.size() + " gradeable items, " + tables.size() + " loot tables");
         Map<String, Integer> grades = new TreeMap<>();
         int n = 0;
@@ -285,7 +285,7 @@ final class QaSuite {
                 for (int i = 0; i < 6; i++) {
                     ItemStack s = new ItemStack(item);
                     double luck = random.nextInt(9) - 3;
-                    ResourceLocation table = tables.get(random.nextInt(tables.size()));
+                    Identifier table = tables.get(random.nextInt(tables.size()));
                     final ItemStack fs = s;
                     guard("fuzz", "grade " + id(item) + " " + source, () ->
                             Grading.grade(fs, source, luck, random, new Grading.Context(alice, level, Vec3.atCenterOf(base), table)));
@@ -436,7 +436,7 @@ final class QaSuite {
         // loot odds luck 1e9 / tier pointing at a missing grade
         for (int i = 0; i < 30; i++) {
             ItemStack st = new ItemStack(Items.DIAMOND_SWORD);
-            guard("reload", "grade with huge loot odds", () -> Grading.grade(st, "loot", 0, random, new Grading.Context(alice, level, Vec3.atCenterOf(base), ResourceLocation.parse("minecraft:chests/simple_dungeon"))));
+            guard("reload", "grade with huge loot odds", () -> Grading.grade(st, "loot", 0, random, new Grading.Context(alice, level, Vec3.atCenterOf(base), Identifier.parse("minecraft:chests/simple_dungeon"))));
             checkStack("reload-odds", st, false);
         }
     }
@@ -621,7 +621,7 @@ final class QaSuite {
         var cont = HopperBlockEntity.getContainerAt(level, pos);
         if (cont != null) bug("coffer", "hopper can see the coffer as a container: " + cont);
         for (Direction d : Direction.values()) {
-            var cap = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, d);
+            var cap = level.getCapability(Capabilities.Item.BLOCK, pos, d);
             if (cap != null) bug("coffer", "item handler capability exposed on side " + d + " (slots " + cap.getSlots() + ")");
         }
         // piston
@@ -971,12 +971,12 @@ final class QaSuite {
     // ---- loot tables ------------------------------------------------------------------------------
 
     private void lootTests() {
-        List<ResourceLocation> all = new ArrayList<>(server.reloadableRegistries().getKeys(Registries.LOOT_TABLE));
-        List<ResourceLocation> chests = all.stream().filter(r -> r.getPath().startsWith("chests/")).toList();
+        List<Identifier> all = new ArrayList<>(server.reloadableRegistries().getKeys(Registries.LOOT_TABLE));
+        List<Identifier> chests = all.stream().filter(r -> r.getPath().startsWith("chests/")).toList();
         int graded = 0, setp = 0, rolls = 0;
         Map<String, Integer> grades = new TreeMap<>();
         long t0 = System.nanoTime();
-        for (ResourceLocation id : chests) {
+        for (Identifier id : chests) {
             LootTable table = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
             for (int i = 0; i < 25; i++) {
                 LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(base))
@@ -997,9 +997,9 @@ final class QaSuite {
                 chests.size(), rolls, (System.nanoTime() - t0) / 1e9, graded, setp, grades));
         // entity tables
         for (String e : List.of("zombie", "skeleton", "wither_skeleton", "drowned", "piglin_brute", "vindicator", "pillager", "evoker")) {
-            var key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.withDefaultNamespace("entities/" + e));
+            var key = ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("entities/" + e));
             LootTable table = server.reloadableRegistries().getLootTable(key);
-            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.withDefaultNamespace(e));
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(Identifier.withDefaultNamespace(e));
             var ent = type.create(level);
             if (ent == null) continue;
             ent.moveTo(Vec3.atCenterOf(base));
@@ -1050,8 +1050,8 @@ final class QaSuite {
         for (float roll : new float[]{0f, 1f, 1.35f}) {
             Mob a = EntityType.ZOMBIE.create(level), b = EntityType.SKELETON.create(level);
             if (a == null || b == null) return;
-            a.moveTo(Vec3.atCenterOf(base.offset(6, 0, -6)));
-            b.moveTo(Vec3.atCenterOf(base.offset(7, 0, -6)));
+            a.snapTo(Vec3.atCenterOf(base.offset(6, 0, -6)));
+            b.snapTo(Vec3.atCenterOf(base.offset(7, 0, -6)));
             level.addFreshEntity(a); level.addFreshEntity(b);
             for (Mob m : List.of(a, b)) {
                 m.setItemSlot(EquipmentSlot.MAINHAND, withAffixes(Items.NETHERITE_AXE, procAffixes, roll));
@@ -1088,7 +1088,7 @@ final class QaSuite {
         // player attacker with all proc affixes + a full set with set procs
         Mob t = EntityType.ZOMBIE.create(level);
         if (t != null) {
-            t.moveTo(Vec3.atCenterOf(base.offset(4, 0, 4)));
+            t.snapTo(Vec3.atCenterOf(base.offset(4, 0, 4)));
             level.addFreshEntity(t);
             t.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
             t.setHealth(1000);
@@ -1125,7 +1125,7 @@ final class QaSuite {
     // ---- loot pipeline (mixin catch-up, LootJS, custom grade_loot, config) -------------------------
 
     private List<ItemStack> roll(String table, int times, double luck) {
-        LootTable t = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(table)));
+        LootTable t = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(table)));
         List<ItemStack> out = new ArrayList<>();
         for (int i = 0; i < times; i++) {
             LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(base))
@@ -1153,7 +1153,7 @@ final class QaSuite {
         info("lootjs", "LootJS loaded: " + lootjs);
         // vanilla gear: every gradeable item from every chest table graded (Iron's rings included)
         int ungraded = 0, total = 0;
-        for (ResourceLocation id : server.reloadableRegistries().getKeys(Registries.LOOT_TABLE)) {
+        for (Identifier id : server.reloadableRegistries().getKeys(Registries.LOOT_TABLE)) {
             if (!id.getPath().startsWith("chests/")) continue;
             for (ItemStack s : roll(id.toString(), 8, 1)) {
                 if (!Grading.canGrade(s)) continue;
@@ -1221,7 +1221,7 @@ final class QaSuite {
         BlockPos cpos = base.offset(-8, 0, -8);
         level.setBlock(cpos, Blocks.CHEST.defaultBlockState(), 3);
         if (level.getBlockEntity(cpos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
-            chest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse("minecraft:chests/simple_dungeon")), 42L);
+            chest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse("minecraft:chests/simple_dungeon")), 42L);
             chest.unpackLootTable(alice);
             int g = 0, n = 0;
             for (int i = 0; i < chest.getContainerSize(); i++) {
@@ -1276,7 +1276,7 @@ final class QaSuite {
         for (String[] t : new String[][]{{"minecraft:gameplay/fishing", "fishing"}, {"minecraft:gameplay/piglin_bartering", "barter"},
                 {"minecraft:archaeology/trail_ruins_rare", "archaeology"}, {"minecraft:gameplay/hero_of_the_village/armorer_gift", "gift"},
                 {"minecraft:gameplay/hero_of_the_village/weaponsmith_gift", "gift"}}) {
-            LootTable lt = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(t[0])));
+            LootTable lt = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(t[0])));
             int n = 0, g = 0;
             for (int i = 0; i < 300; i++) {
                 try {
@@ -1305,11 +1305,11 @@ final class QaSuite {
         if (net.neoforged.fml.ModList.get().isLoaded("lootr")) {
             try {
                 BlockPos lp = base.offset(-9, 0, 9);
-                var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("lootr:lootr_chest"));
+                var block = BuiltInRegistries.BLOCK.get(Identifier.parse("lootr:lootr_chest"));
                 level.setBlock(lp, block.defaultBlockState(), 3);
                 var be = level.getBlockEntity(lp);
                 ((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) be)
-                        .setLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse("minecraft:chests/simple_dungeon")), 7L);
+                        .setLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse("minecraft:chests/simple_dungeon")), 7L);
                 Object filler = Class.forName("noobanidus.mods.lootr.common.api.data.DefaultLootFiller").getMethod("getInstance").invoke(null);
                 java.lang.reflect.Method unpack = null;
                 for (var m : filler.getClass().getMethods()) if (m.getName().equals("unpackLootTable") && m.getParameterCount() == 3) unpack = m;
@@ -1345,7 +1345,7 @@ final class QaSuite {
                 structs++;
             } catch (Throwable t) { warn("lootjs", "place " + structures[i] + ": " + t.getMessage()); continue; }
             for (int cx = -6; cx <= 6; cx++) for (int cz = -6; cz <= 6; cz++) {
-                var chunk = level.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
+                var chunk = level.getChunk((at.getX() >> 4) + cx(), (at.getZ() >> 4) + cz());
                 for (var be : chunk.getBlockEntities().values()) {
                     if (!(be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity rc) || rc.getLootTable() == null) continue;
                     rc.unpackLootTable(alice);
@@ -1366,7 +1366,7 @@ final class QaSuite {
         // set piece injection rate sanity (each roll injected once): ancient city
         int sets = 0, rolls = 2000;
         for (ItemStack s : roll("minecraft:chests/ancient_city", rolls, 0)) if (Sets.pieceOf(s) != null) sets++;
-        ResourceLocation ac = ResourceLocation.parse("minecraft:chests/ancient_city");
+        Identifier ac = Identifier.parse("minecraft:chests/ancient_city");
         double scale = Math.max(0.25, 1 + com.kragnoth.hallmarked.config.HallmarkedConfig.LUCK_FACTOR.get() * (0 + com.kragnoth.hallmarked.tier.LootOdds.forTable(ac).luck()));
         double expect = 0;
         for (GearSet gs : Sets.STORE.all()) for (GearSet.TableEntry te : gs.tables()) if (te.matches(ac)) expect += Math.min(1, te.chance() * scale);
@@ -1568,7 +1568,7 @@ final class QaSuite {
                 new Case(Items.DIAMOND_AXE, DMG, EquipmentSlot.MAINHAND, "edge"),
                 new Case(Items.IRON_CHESTPLATE, ARMOR, EquipmentSlot.CHEST, "plating"),
                 new Case(Items.DIAMOND_BOOTS, ARMOR, EquipmentSlot.FEET, "plating")));
-        Item knife = BuiltInRegistries.ITEM.get(ResourceLocation.parse("farmersdelight:iron_knife"));
+        Item knife = BuiltInRegistries.ITEM.get(Identifier.parse("farmersdelight:iron_knife"));
         if (knife != Items.AIR) cases.add(new Case(knife, DMG, EquipmentSlot.MAINHAND, "edge"));
         else warn("work", "Farmer's Delight not loaded: modded-weapon case skipped");
         for (Case c : cases) {
@@ -1650,10 +1650,10 @@ final class QaSuite {
         record Place(String label, Grading.Context ctx) {}
         List<Place> places = new ArrayList<>(List.of(
                 new Place("overworld", here),
-                new Place("shipwreck", new Grading.Context(alice, level, alice.position(), ResourceLocation.parse("minecraft:chests/shipwreck_treasure"))),
-                new Place("keep crypt", new Grading.Context(alice, level, alice.position(), ResourceLocation.parse("reality_incursions:chests/castle_keep_crypt"))),
-                new Place("research lab", new Grading.Context(alice, level, alice.position(), ResourceLocation.parse("reality_incursions:chests/research_lab"))),
-                new Place("scavenger", new Grading.Context(alice, level, alice.position(), ResourceLocation.parse("dying_world:chests/scavenger_outpost")))));
+                new Place("shipwreck", new Grading.Context(alice, level, alice.position(), Identifier.parse("minecraft:chests/shipwreck_treasure"))),
+                new Place("keep crypt", new Grading.Context(alice, level, alice.position(), Identifier.parse("reality_incursions:chests/castle_keep_crypt"))),
+                new Place("research lab", new Grading.Context(alice, level, alice.position(), Identifier.parse("reality_incursions:chests/research_lab"))),
+                new Place("scavenger", new Grading.Context(alice, level, alice.position(), Identifier.parse("dying_world:chests/scavenger_outpost")))));
         if (nether != null) places.add(new Place("nether", new Grading.Context(null, nether, alice.position())));
         for (Item it : List.of(Items.IRON_SWORD, Items.BOW, Items.LEATHER_CHESTPLATE, Items.DIAMOND_PICKAXE, Items.SHIELD)) {
             for (Place pl : places) {
@@ -1676,8 +1676,8 @@ final class QaSuite {
 
         // F. a real Incursions loot table through the whole loot pipeline
         for (String t : List.of("reality_incursions:chests/castle_keep_crypt", "reality_incursions:chests/castle_keep_armory", "reality_incursions:chests/pump_station")) {
-            var key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(t));
-            if (!server.reloadableRegistries().getKeys(Registries.LOOT_TABLE).contains(key.location())) { warn("material", t + " not loaded"); continue; }
+            var key = ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(t));
+            if (!server.reloadableRegistries().getKeys(Registries.LOOT_TABLE).contains(key.identifier())) { warn("material", t + " not loaded"); continue; }
             LootTable table = server.reloadableRegistries().getLootTable(key);
             Map<String, Integer> mats = new TreeMap<>(); Map<String, Integer> cants = new TreeMap<>(); int gear = 0;
             for (int i = 0; i < 100; i++) {

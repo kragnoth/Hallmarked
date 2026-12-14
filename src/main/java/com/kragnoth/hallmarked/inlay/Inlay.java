@@ -6,14 +6,13 @@ import com.google.gson.JsonObject;
 import com.kragnoth.hallmarked.grade.Affix;
 import com.kragnoth.hallmarked.quality.Category;
 import com.kragnoth.hallmarked.quality.Sectioned;
-import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.crafting.Ingredient;
 
@@ -32,10 +31,10 @@ import net.minecraft.world.item.crafting.Ingredient;
  * virtual enchantments still needs its section(s), e.g. {@code "tool": { "modifiers": [] }}.
  */
 public record Inlay(String name, String group, Ingredient template, Ingredient material,
-                    Map<Category, List<Affix.Mod>> sections, Map<ResourceLocation, Integer> enchantments,
+                    Map<Category, List<Affix.Mod>> sections, Map<Identifier, Integer> enchantments,
                     JsonObject source) implements Sectioned {
 
-    public static final ResourceLocation DEFAULT_TEMPLATE = ResourceLocation.fromNamespaceAndPath("hallmarked", "smiths_stamp");
+    public static final Identifier DEFAULT_TEMPLATE = Identifier.fromNamespaceAndPath("hallmarked", "smiths_stamp");
 
     @Override
     public boolean has(Category c) {
@@ -46,15 +45,15 @@ public record Inlay(String name, String group, Ingredient template, Ingredient m
         return sections.getOrDefault(c, List.of());
     }
 
-    public static Inlay parse(ResourceLocation id, JsonObject json) {
+    public static Inlay parse(Identifier id, JsonObject json) {
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".inlay." + id.getPath().replace('/', '.'));
         String group = GsonHelper.getAsString(json, "group", name);
         com.kragnoth.hallmarked.grade.Strict.warnUnknownKeys(id, json,
                 com.kragnoth.hallmarked.grade.Strict.withSections("name", "group", "template", "material", "enchantments"), "Inlay");
 
         JsonElement tmpl = json.has("template") ? json.get("template") : itemJson(DEFAULT_TEMPLATE.toString());
-        Ingredient template = Ingredient.CODEC_NONEMPTY.parse(JsonOps.INSTANCE, tmpl).getOrThrow(IllegalArgumentException::new);
-        Ingredient material = Ingredient.CODEC_NONEMPTY.parse(JsonOps.INSTANCE, json.get("material")).getOrThrow(IllegalArgumentException::new);
+        Ingredient template = Ingredient.CODEC.parse(com.kragnoth.hallmarked.compat.HMCodecs.JSON_OPS, tmpl).getOrThrow(IllegalArgumentException::new);
+        Ingredient material = Ingredient.CODEC.parse(com.kragnoth.hallmarked.compat.HMCodecs.JSON_OPS, json.get("material")).getOrThrow(IllegalArgumentException::new);
 
         Map<Category, List<Affix.Mod>> sections = new EnumMap<>(Category.class);
         for (Category c : Category.values()) {
@@ -65,19 +64,19 @@ public record Inlay(String name, String group, Ingredient template, Ingredient m
                 JsonObject m = e.getAsJsonObject();
                 com.kragnoth.hallmarked.grade.Strict.warnUnknownKeys(id, m, com.kragnoth.hallmarked.grade.Strict.MODIFIER_KEYS, "Inlay modifier in");
                 String modName = GsonHelper.getAsString(m, "name").toLowerCase(Locale.ROOT);
-                if (!ResourceLocation.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "'");
+                if (!Identifier.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "'");
                 double v = GsonHelper.getAsDouble(m, "value");
-                mods.add(new Affix.Mod(modName, ResourceLocation.parse(GsonHelper.getAsString(m, "attribute").toLowerCase(Locale.ROOT)),
+                mods.add(new Affix.Mod(modName, Identifier.parse(GsonHelper.getAsString(m, "attribute").toLowerCase(Locale.ROOT)),
                         Affix.parseOperation(GsonHelper.getAsString(m, "operation", "multiply_total")), v, v));
             }
             sections.put(c, List.copyOf(mods));
         }
         if (sections.isEmpty()) throw new IllegalArgumentException("an inlay needs at least one equipment section");
 
-        Map<ResourceLocation, Integer> ench = new LinkedHashMap<>();
+        Map<Identifier, Integer> ench = new LinkedHashMap<>();
         if (json.has("enchantments")) {
             for (var e : GsonHelper.getAsJsonObject(json, "enchantments").entrySet()) {
-                ench.put(ResourceLocation.parse(e.getKey()), Math.max(1, Math.min(10, e.getValue().getAsInt())));
+                ench.put(Identifier.parse(e.getKey()), Math.max(1, Math.min(10, e.getValue().getAsInt())));
             }
         }
 

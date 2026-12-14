@@ -10,7 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.ModList;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Code-defined proc behaviours that data can attach to affixes. Each has a fixed trigger and, optionally, a mod it
@@ -27,7 +27,7 @@ public enum ProcType {
     /** Slowness II + Weakness for the duration. */
     STAGGER("stagger", Trigger.HIT, null) {
         @Override void fire(Ctx c) {
-            c.other().addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, c.duration(), 1));
+            c.other().addEffect(new MobEffectInstance(MobEffects.SLOWNESS, c.duration(), 1));
             c.other().addEffect(new MobEffectInstance(MobEffects.WEAKNESS, c.duration(), 0));
         }
     },
@@ -142,7 +142,8 @@ public enum ProcType {
 
     static boolean friendly(LivingEntity owner, LivingEntity e) {
         if (e.isAlliedTo(owner)) return true;
-        if (e instanceof OwnableEntity own && owner.getUUID().equals(own.getOwnerUUID())) return true;
+        if (e instanceof OwnableEntity own && own.getOwnerReference() != null
+                && owner.getUUID().equals(own.getOwnerReference().getUUID())) return true;
         return owner instanceof Player && e instanceof Player; // no PvP splash from procs
     }
 }

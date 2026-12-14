@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.feathered",
   "group": "fall",
-  "material": {
-    "tag": "c:feathers"
-  },
+  "material": "#c:feathers",
   "boots": {
     "modifiers": [
       {

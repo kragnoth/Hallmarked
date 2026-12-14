@@ -5,14 +5,13 @@ import com.kragnoth.hallmarked.registry.HMRegistries;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.component.CustomData;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /** Rolling, validation and item-state helpers. */
 public final class Reforging {
@@ -80,10 +79,10 @@ public final class Reforging {
     public static int materialCost(Level level, ItemStack equipment, ItemStack material) {
         if (equipment.isEmpty() || material.isEmpty() || !isEligible(equipment)) return 0;
         if (equipment.getOrDefault(HMRegistries.TEMPERED.get(), false)) return 0; // tempered pieces are locked
-        if (equipment.getItem().isValidRepairItem(equipment, material)) return 1;
+        if (equipment.isValidRepairItem(material)) return 1;
         ReforgeMaterialRecipe.Input in = new ReforgeMaterialRecipe.Input(equipment, material);
         ReforgeMaterialRecipe best = null;
-        for (RecipeHolder<ReforgeMaterialRecipe> h : level.getRecipeManager().getAllRecipesFor(HMRegistries.REFORGE_MATERIAL_TYPE.get())) {
+        for (RecipeHolder<ReforgeMaterialRecipe> h : com.kragnoth.hallmarked.recipe.HMRecipeAccess.byType(level, HMRegistries.REFORGE_MATERIAL_TYPE.get())) {
             ReforgeMaterialRecipe r = h.value();
             if (!r.matches(in, level)) continue;
             if (best == null || (best.isCatchAll() && !r.isCatchAll())) best = r;
@@ -107,12 +106,12 @@ public final class Reforging {
         CompoundTag tag = data.copyTag();
         if (!tag.contains("Reforge") && !tag.contains("Autoreforge")) return false;
 
-        String legacy = tag.getString("Reforge");
+        String legacy = tag.getStringOr("Reforge", "");
         if (!legacy.isEmpty() && !stack.has(HMRegistries.QUALITY.get())) {
             Quality q = Qualities.get(legacy);
             if (q != null) stack.set(HMRegistries.QUALITY.get(), q.name());
         }
-        if (tag.getBoolean("Autoreforge")) stack.set(HMRegistries.ROLLED.get(), true);
+        if (tag.getBooleanOr("Autoreforge", false)) stack.set(HMRegistries.ROLLED.get(), true);
 
         tag.remove("Reforge");
         tag.remove("Autoreforge");

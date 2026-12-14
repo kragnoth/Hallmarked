@@ -28,12 +28,12 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
@@ -73,7 +73,7 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder b, Inlay inlay, IFocusGroup focuses) {
-        List<ItemStack> templates = new ArrayList<>(Arrays.asList(inlay.template().getItems()));
+        List<ItemStack> templates = new ArrayList<>(Arrays.asList(inlay.template().items().map(net.minecraft.world.item.ItemStack::new).toArray(net.minecraft.world.item.ItemStack[]::new)));
         templates.add(new ItemStack(HMRegistries.GEARWRIGHTS_SEAL.get()));
         List<ItemStack> bases = new ArrayList<>(), outputs = new ArrayList<>();
         ItemStack stamp = new ItemStack(HMRegistries.SMITHS_STAMP.get());
@@ -91,7 +91,7 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
     }
 
     @Override
-    public void draw(Inlay inlay, IRecipeSlotsView slots, GuiGraphics g, double mx, double my) {
+    public void draw(Inlay inlay, IRecipeSlotsView slots, GuiGraphicsExtractor g, double mx, double my) {
         arrow.draw(g, 64, 4);
         Font font = Minecraft.getInstance().font;
 
@@ -103,20 +103,20 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
         Text t = cache.computeIfAbsent(inlay, i -> Text.build(i, font));
 
         int y = 26;
-        g.drawString(font, Component.translatable(inlay.name()), TEXT_X, y, Inlay.COLOR | 0xFF000000, false);
+        g.text(font, Component.translatable(inlay.name()), TEXT_X, y, Inlay.COLOR | 0xFF000000, false);
         y += font.lineHeight + 2;
         for (FormattedCharSequence line : t.effects()) {
-            g.drawString(font, line, TEXT_X, y, 0xFF404040, false);
+            g.text(font, line, TEXT_X, y, 0xFF404040, false);
             y += font.lineHeight;
         }
         y += 3;
         for (FormattedCharSequence line : t.applies()) {
-            g.drawString(font, line, TEXT_X, y, 0xFF555555, false);
+            g.text(font, line, TEXT_X, y, 0xFF555555, false);
             y += font.lineHeight;
         }
         for (FormattedCharSequence line : t.slots()) {
             if (y + font.lineHeight > H) break;
-            g.drawString(font, line, TEXT_X, y, 0xFF555555, false);
+            g.text(font, line, TEXT_X, y, 0xFF555555, false);
             y += font.lineHeight;
         }
     }
@@ -156,7 +156,7 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
                 var attr = mod.attribute();
                 if (attr.isEmpty()) continue;
                 AttributeModifier am = new AttributeModifier(
-                        ResourceLocation.fromNamespaceAndPath("hallmarked", "jei/" + mod.name()), mod.min(), mod.operation());
+                        Identifier.fromNamespaceAndPath("hallmarked", "jei/" + mod.name()), mod.min(), mod.operation());
                 MutableComponent line = attr.get().value().toComponent(am, TooltipFlag.NORMAL)
                         .withStyle(am.amount() > 0 ? ChatFormatting.DARK_BLUE : ChatFormatting.DARK_RED);
                 String key = line.getString();
@@ -216,10 +216,10 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
     }
 
     /** Real description from the (data-driven) enchantment registry; key guess only as a fallback. */
-    private static Component enchantmentName(ResourceLocation id) {
+    private static Component enchantmentName(Identifier id) {
         var level = Minecraft.getInstance().level;
         if (level != null) {
-            var holder = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolder(id);
+            var holder = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getHolder(id);
             if (holder.isPresent()) return holder.get().value().description();
         }
         return Component.translatable("enchantment." + id.getNamespace() + "." + id.getPath());

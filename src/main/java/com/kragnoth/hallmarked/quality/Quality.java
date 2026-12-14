@@ -12,7 +12,7 @@ import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -32,7 +32,7 @@ public record Quality(String name, ChatFormatting color, int weight, Map<Categor
     public static final String PREFIX = "hallmarked.quality.";
 
     /** One modifier definition from a quality section. */
-    public record Mod(String name, ResourceLocation attributeId, AttributeModifier.Operation operation, double value) {
+    public record Mod(String name, Identifier attributeId, AttributeModifier.Operation operation, double value) {
         public Optional<Holder.Reference<Attribute>> attribute() {
             return BuiltInRegistries.ATTRIBUTE.getHolder(attributeId);
         }
@@ -52,7 +52,7 @@ public record Quality(String name, ChatFormatting color, int weight, Map<Categor
         return name.startsWith(LEGACY_PREFIX) ? PREFIX + name.substring(LEGACY_PREFIX.length()) : name;
     }
 
-    public static Quality parse(ResourceLocation fileId, JsonObject json) {
+    public static Quality parse(Identifier fileId, JsonObject json) {
         String name = json.has("name")
                 ? normalizeName(GsonHelper.getAsString(json, "name"))
                 : fileId.getNamespace() + ".quality." + fileId.getPath().replace('/', '.');
@@ -79,10 +79,10 @@ public record Quality(String name, ChatFormatting color, int weight, Map<Categor
                 if (attr.startsWith("quality_equipment:")) attr = "hallmarked:" + attr.substring("quality_equipment:".length());
                 String modName = GsonHelper.getAsString(m, "name").toLowerCase(Locale.ROOT);
                 // Modifier names become attribute-modifier ids; reject anything that isn't a valid id path.
-                if (!ResourceLocation.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "' (use a-z 0-9 _ - . /)");
+                if (!Identifier.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "' (use a-z 0-9 _ - . /)");
                 mods.add(new Mod(
                         modName,
-                        ResourceLocation.parse(attr),
+                        Identifier.parse(attr),
                         parseOperation(GsonHelper.getAsString(m, "operation", "multiply_total")),
                         GsonHelper.getAsDouble(m, "value")));
             }

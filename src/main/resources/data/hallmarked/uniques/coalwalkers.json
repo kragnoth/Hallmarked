@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.unique.coalwalkers",
   "lore": "hallmarked.unique.coalwalkers.lore",
-  "items": {
-    "item": "minecraft:iron_boots"
-  },
+  "items": "minecraft:iron_boots",
   "chance": {
     "loot": 0.01,
     "mob": 0.002,

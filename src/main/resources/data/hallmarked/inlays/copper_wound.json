@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.copper_wound",
   "group": "binding",
-  "material": {
-    "tag": "c:ingots/copper"
-  },
+  "material": "#c:ingots/copper",
   "tool": {
     "modifiers": []
   },

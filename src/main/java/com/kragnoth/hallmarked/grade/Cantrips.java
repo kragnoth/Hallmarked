@@ -5,13 +5,13 @@ import com.kragnoth.hallmarked.compat.CuriosCompat;
 import com.kragnoth.hallmarked.quality.Equipment;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Applies wielder cantrips to players: per cantrip group, the strongest one on anything the player is using counts, as a
@@ -24,7 +24,7 @@ public final class Cantrips {
 
     private record Best(CantripDef def, int tier, double value) {}
 
-    public static ResourceLocation id(String group) {
+    public static Identifier id(String group) {
         return Hallmarked.id("cantrip/" + group.replaceAll("[^a-z0-9_./-]", "_"));
     }
 
@@ -37,7 +37,7 @@ public final class Cantrips {
         for (CantripDef def : Grading.CANTRIPS.all()) {
             AttributeInstance inst = def.attribute().map(player::getAttribute).orElse(null);
             if (inst == null) continue;
-            ResourceLocation id = id(def.group());
+            Identifier id = id(def.group());
             AttributeModifier cur = inst.getModifier(id);
             Best b = best.get(def.group());
             if (cur == null) continue;
@@ -49,7 +49,7 @@ public final class Cantrips {
             Best b = e.getValue();
             AttributeInstance inst = b.def().attribute().map(player::getAttribute).orElse(null);
             if (inst == null) continue;
-            ResourceLocation id = id(e.getKey());
+            Identifier id = id(e.getKey());
             if (inst.getModifier(id) == null) inst.addTransientModifier(new AttributeModifier(id, b.value(), b.def().operation()));
         }
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());

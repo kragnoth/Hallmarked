@@ -5,7 +5,7 @@ import com.kragnoth.hallmarked.grade.Grading;
 import com.kragnoth.hallmarked.registry.HMRegistries;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -20,7 +20,7 @@ public final class LootGrading {
     private LootGrading() {}
 
     /** Called from the LootTable mixin with the finished roll. */
-    public static void finish(List<ItemStack> loot, LootContext ctx, @Nullable ResourceLocation table) {
+    public static void finish(List<ItemStack> loot, LootContext ctx, @Nullable Identifier table) {
         if (!HallmarkedConfig.GRADING.get() || !HallmarkedConfig.LOOT_TABLES.get()) return;
         if (table != null && isExcluded(table)) return; // tables built in code have no id: still graded
         // Some worldgen code fills containers on worker threads. Don't roll (or post events) off-thread;
@@ -44,7 +44,7 @@ public final class LootGrading {
         }
     }
 
-    public static boolean isExcluded(ResourceLocation table) {
+    public static boolean isExcluded(Identifier table) {
         String id = table.toString();
         for (String t : HallmarkedConfig.LOOT_EXCLUDED.get()) {
             if (t.endsWith("*") ? id.startsWith(t.substring(0, t.length() - 1)) : id.equals(t)) return true;
@@ -53,9 +53,9 @@ public final class LootGrading {
     }
 
     static Grading.Context context(LootContext ctx) {
-        Player player = ctx.getParamOrNull(LootContextParams.LAST_DAMAGE_PLAYER);
-        if (player == null && ctx.getParamOrNull(LootContextParams.THIS_ENTITY) instanceof Player p) player = p;
-        if (player == null && ctx.getParamOrNull(LootContextParams.ATTACKING_ENTITY) instanceof Player p) player = p;
-        return new Grading.Context(player, ctx.getLevel(), ctx.getParamOrNull(LootContextParams.ORIGIN), ctx.getQueriedLootTableId());
+        Player player = ctx.getOptionalParameter(LootContextParams.LAST_DAMAGE_PLAYER);
+        if (player == null && ctx.getOptionalParameter(LootContextParams.THIS_ENTITY) instanceof Player p) player = p;
+        if (player == null && ctx.getOptionalParameter(LootContextParams.ATTACKING_ENTITY) instanceof Player p) player = p;
+        return new Grading.Context(player, ctx.getLevel(), ctx.getOptionalParameter(LootContextParams.ORIGIN), ctx.getQueriedLootTableId());
     }
 }

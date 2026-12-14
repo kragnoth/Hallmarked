@@ -11,11 +11,11 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Holds the loaded qualities. Loaded from {@code data/<namespace>/qualities/*.json} on the server and
@@ -47,17 +47,17 @@ public final class Qualities {
     }
 
     /** Server-side reload listener. */
-    public static final class Loader extends SimpleJsonResourceReloadListener {
+    public static final class Loader extends SimpleJsonResourceReloadListener<JsonElement> {
         public Loader() {
-            super(GSON, "qualities");
+            super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("qualities"));
         }
 
         @Override
-        protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager rm, ProfilerFiller profiler) {
+        protected void apply(Map<Identifier, JsonElement> files, ResourceManager rm, ProfilerFiller profiler) {
             // Hallmarked's own files load first so any other namespace can override a quality by name.
-            List<Map.Entry<ResourceLocation, JsonElement>> entries = new ArrayList<>(files.entrySet());
+            List<Map.Entry<Identifier, JsonElement>> entries = new ArrayList<>(files.entrySet());
             entries.sort(Comparator
-                    .comparing((Map.Entry<ResourceLocation, JsonElement> e) -> !e.getKey().getNamespace().equals(Hallmarked.MODID))
+                    .comparing((Map.Entry<Identifier, JsonElement> e) -> !e.getKey().getNamespace().equals(Hallmarked.MODID))
                     .thenComparing(e -> e.getKey().toString()));
 
             List<Quality> loaded = new ArrayList<>();

@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
 /**
@@ -25,7 +25,7 @@ public record LootOdds(String name, List<String> tables, double luck, int capShi
 
     public static final DataStore<LootOdds> STORE = new DataStore<>("loot_odds", LootOdds::parse, LootOdds::name, LootOdds::source);
 
-    public static LootOdds parse(ResourceLocation id, JsonObject json) {
+    public static LootOdds parse(Identifier id, JsonObject json) {
         Strict.warnUnknownKeys(id, json, Set.of("name", "tables", "luck", "cap_shift"), "Loot odds");
         String name = GsonHelper.getAsString(json, "name", id.toString());
         List<String> tables = new ArrayList<>();
@@ -36,7 +36,7 @@ public record LootOdds(String name, List<String> tables, double luck, int capShi
                 Math.max(0, Math.min(5, GsonHelper.getAsInt(json, "cap_shift", 0))), source);
     }
 
-    public boolean matches(ResourceLocation table) {
+    public boolean matches(Identifier table) {
         String id = table.toString();
         for (String t : tables) {
             if (t.endsWith("*") ? id.startsWith(t.substring(0, t.length() - 1)) : id.equals(t)) return true;
@@ -49,7 +49,7 @@ public record LootOdds(String name, List<String> tables, double luck, int capShi
         public static final Effect NONE = new Effect(0, 0);
     }
 
-    public static Effect forTable(@Nullable ResourceLocation table) {
+    public static Effect forTable(@Nullable Identifier table) {
         if (table == null) return Effect.NONE;
         double luck = 0;
         int shift = 0;

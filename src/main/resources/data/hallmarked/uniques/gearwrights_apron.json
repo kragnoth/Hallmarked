@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.unique.gearwrights_apron",
   "lore": "hallmarked.unique.gearwrights_apron.lore",
-  "items": {
-    "item": "minecraft:leather_chestplate"
-  },
+  "items": "minecraft:leather_chestplate",
   "chance": {
     "loot": 0.01,
     "mob": 0.002,

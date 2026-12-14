@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "hallmarked:smiths_stamp"
-    },
-    {
-      "item": "minecraft:dragon_egg"
-    }
+    "hallmarked:smiths_stamp",
+    "minecraft:dragon_egg"
   ],
   "result": {
     "id": "hallmarked:gearwrights_seal",

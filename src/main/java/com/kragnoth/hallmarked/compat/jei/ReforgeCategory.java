@@ -4,7 +4,6 @@ import com.kragnoth.hallmarked.quality.Equipment;
 import com.kragnoth.hallmarked.recipe.ReforgeMaterialRecipe;
 import com.kragnoth.hallmarked.registry.HMRegistries;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -17,7 +16,7 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -45,10 +44,10 @@ public class ReforgeCategory implements IRecipeCategory<ReforgeMaterialRecipe> {
     @Override
     public void setRecipe(IRecipeLayoutBuilder b, ReforgeMaterialRecipe recipe, IFocusGroup focuses) {
         List<ItemStack> equipment = recipe.equipment()
-                .map(i -> Arrays.asList(i.getItems()))
+                .map(i -> i.items().map(ItemStack::new).toList())
                 .orElseGet(this::allEquipment);
         List<ItemStack> materials = new ArrayList<>();
-        for (ItemStack s : recipe.material().getItems()) materials.add(s.copyWithCount(recipe.cost()));
+        for (ItemStack s : recipe.material().items().map(net.minecraft.world.item.ItemStack::new).toArray(net.minecraft.world.item.ItemStack[]::new)) materials.add(s.copyWithCount(recipe.cost()));
 
         b.addSlot(RecipeIngredientRole.INPUT, 4, 6).addItemStacks(equipment).setStandardSlotBackground();
         b.addSlot(RecipeIngredientRole.INPUT, 30, 6).addItemStacks(materials).setStandardSlotBackground();
@@ -56,13 +55,13 @@ public class ReforgeCategory implements IRecipeCategory<ReforgeMaterialRecipe> {
     }
 
     @Override
-    public void draw(ReforgeMaterialRecipe recipe, IRecipeSlotsView slots, GuiGraphics g, double mx, double my) {
+    public void draw(ReforgeMaterialRecipe recipe, IRecipeSlotsView slots, GuiGraphicsExtractor g, double mx, double my) {
         arrow.draw(g, 60, 6);
         var font = Minecraft.getInstance().font;
         Component note = recipe.isCatchAll()
                 ? Component.translatable("jei.hallmarked.reforge.any")
                 : Component.translatable("jei.hallmarked.reforge.rerolls");
-        g.drawString(font, note.copy().withStyle(ChatFormatting.DARK_GRAY), 2, H - 10, 0xFF555555, false);
+        g.text(font, note.copy().withStyle(ChatFormatting.DARK_GRAY), 2, H - 10, 0xFF555555, false);
     }
 
     /** Every registered item that counts as equipment (tags + fallback), for catch-all recipes. */

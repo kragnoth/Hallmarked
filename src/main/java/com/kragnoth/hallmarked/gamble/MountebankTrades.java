@@ -1,6 +1,5 @@
 package com.kragnoth.hallmarked.gamble;
 
-import com.kragnoth.hallmarked.Hallmarked;
 import com.kragnoth.hallmarked.registry.HMRegistries;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,32 +10,40 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.village.VillagerTradesEvent;
 
 /** Mountebank trades. Offers are picked from the parcel data when a villager levels up, so datapacks control them. */
-@EventBusSubscriber(modid = Hallmarked.MODID)
 public final class MountebankTrades {
     private MountebankTrades() {}
 
-    @SubscribeEvent
-    public static void onTrades(VillagerTradesEvent event) {
-        if (event.getType() != HMRegistries.MOUNTEBANK.get()) return;
-        var trades = event.getTrades();
-        // A villager picks two offers from each level's list. Two listings per level, the second reserved for an
-        // "always" parcel when that level has one, guarantee it a slot.
-        for (int level = 1; level <= 5; level++) {
-            int lv = level;
-            trades.get(level).add((trader, random) -> parcelOffer(lv, random, false));
-            trades.get(level).add((trader, random) -> {
-                MerchantOffer always = parcelOffer(lv, random, true);
-                return always != null ? always : parcelOffer(lv, random, false);
-            });
-        }
+    private interface Listing {
+        MerchantOffer make(RandomSource random);
+    }
+
+    /**
+     * The offers a Mountebank gains on reaching {@code level}. 26.1.2 dropped VillagerTradesEvent (trades are data:
+     * villager_trade / trade_set), so VillagerTradesMixin calls this from Villager.updateTrades; the parcel JSON stays
+     * the one place to edit. Same rules as before: each level lists a normal parcel and a slot reserved for an
+     * "always" parcel (falling back to a normal one), level 1 also the scrap buy, and the villager takes two of its
+     * level's listings at random, as vanilla did with item listings.
+     */
+    public static List<MerchantOffer> offersFor(int level, RandomSource random) {
+        List<Listing> listings = new ArrayList<>();
+        listings.add(r -> parcelOffer(level, r, false));
+        listings.add(r -> {
+            MerchantOffer always = parcelOffer(level, r, true);
+            return always != null ? always : parcelOffer(level, r, false);
+        });
         // A fence buys scrap: the only thing he'll take off your hands.
-        trades.get(1).add((trader, random) -> new MerchantOffer(new ItemCost(HMRegistries.SMITHS_SCRAP.get(), 6),
+        if (level == 1) listings.add(r -> new MerchantOffer(new ItemCost(HMRegistries.SMITHS_SCRAP.get(), 6),
                 new ItemStack(Items.EMERALD), 12, 1, 0.05f));
+        java.util.Collections.shuffle(listings, new java.util.Random(random.nextLong()));
+        List<MerchantOffer> out = new ArrayList<>();
+        for (Listing l : listings) {
+            if (out.size() >= 2) break;
+            MerchantOffer o = l.make(random);
+            if (o != null) out.add(o);
+        }
+        return out;
     }
 
     private static MerchantOffer parcelOffer(int level, RandomSource random, boolean always) {

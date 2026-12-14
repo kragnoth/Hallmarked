@@ -6,7 +6,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -45,8 +44,8 @@ public record ReforgeMaterialRecipe(Optional<Ingredient> equipment, Ingredient m
     }
 
     public static final MapCodec<ReforgeMaterialRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Ingredient.CODEC_NONEMPTY.optionalFieldOf("equipment").forGetter(ReforgeMaterialRecipe::equipment),
-            Ingredient.CODEC_NONEMPTY.fieldOf("material").forGetter(ReforgeMaterialRecipe::material),
+            Ingredient.CODEC.optionalFieldOf("equipment").forGetter(ReforgeMaterialRecipe::equipment),
+            Ingredient.CODEC.fieldOf("material").forGetter(ReforgeMaterialRecipe::material),
             Codec.intRange(1, 64).optionalFieldOf("cost", 1).forGetter(ReforgeMaterialRecipe::cost)
     ).apply(i, ReforgeMaterialRecipe::new));
 
@@ -68,18 +67,29 @@ public record ReforgeMaterialRecipe(Optional<Ingredient> equipment, Ingredient m
     }
 
     @Override
-    public ItemStack assemble(Input in, HolderLookup.Provider registries) {
+    public ItemStack assemble(Input in) {
         return in.equipment().copy();
     }
 
+    // 26.1.2: recipes declare placement / book / notification / group themselves.
     @Override
-    public boolean canCraftInDimensions(int w, int h) {
-        return true;
+    public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
+        return net.minecraft.world.item.crafting.PlacementInfo.NOT_PLACEABLE;
     }
 
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
-        return ItemStack.EMPTY;
+    public net.minecraft.world.item.crafting.RecipeBookCategory recipeBookCategory() {
+        return net.minecraft.world.item.crafting.RecipeBookCategories.CRAFTING_MISC;
+    }
+
+    @Override
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public String group() {
+        return "";
     }
 
     @Override
@@ -88,24 +98,15 @@ public record ReforgeMaterialRecipe(Optional<Ingredient> equipment, Ingredient m
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<ReforgeMaterialRecipe> getSerializer() {
         return HMRegistries.REFORGE_MATERIAL_SERIALIZER.get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<ReforgeMaterialRecipe> getType() {
         return HMRegistries.REFORGE_MATERIAL_TYPE.get();
     }
 
-    public static final class Serializer implements RecipeSerializer<ReforgeMaterialRecipe> {
-        @Override
-        public MapCodec<ReforgeMaterialRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, ReforgeMaterialRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
-    }
+    /** 26.1.2: RecipeSerializer is a record of the two codecs. */
+    public static final RecipeSerializer<ReforgeMaterialRecipe> SERIALIZER = new RecipeSerializer<>(CODEC, STREAM_CODEC);
 }

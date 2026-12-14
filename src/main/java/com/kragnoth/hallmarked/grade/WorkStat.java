@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -40,7 +40,7 @@ public record WorkStat(String name, int weight, List<String> forTools, Map<Categ
         implements Sectioned {
 
     /** @param base true for "operation": "base" (scale the item's own modifier); otherwise {@code operation} is used */
-    public record Mod(String name, ResourceLocation attributeId, boolean base, AttributeModifier.Operation operation,
+    public record Mod(String name, Identifier attributeId, boolean base, AttributeModifier.Operation operation,
                       double min, double max) {
         public double value(float roll) {
             return min + (max - min) * roll;
@@ -65,7 +65,7 @@ public record WorkStat(String name, int weight, List<String> forTools, Map<Categ
         return new Affix(name, Affix.Type.PREFIX, weight, name, Map.of(), List.of(), forTools, source).fits(stack);
     }
 
-    public static WorkStat parse(ResourceLocation id, JsonObject json) {
+    public static WorkStat parse(Identifier id, JsonObject json) {
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".work." + id.getPath().replace('/', '.'));
         Strict.warnUnknownKeys(id, json, Strict.withSections("name", "weight", "for", "requires_mods"), "Workmanship stat");
         Map<Category, List<Mod>> sections = new EnumMap<>(Category.class);
@@ -81,8 +81,8 @@ public record WorkStat(String name, int weight, List<String> forTools, Map<Categ
                 double min = GsonHelper.getAsDouble(m, "min"), max = GsonHelper.getAsDouble(m, "max");
                 if (base && (min <= 0 || max <= 0)) throw new IllegalArgumentException("\"base\" factors must be > 0");
                 String modName = GsonHelper.getAsString(m, "name").toLowerCase(Locale.ROOT);
-                if (!ResourceLocation.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "'");
-                Mod mod = new Mod(modName, ResourceLocation.parse(GsonHelper.getAsString(m, "attribute").toLowerCase(Locale.ROOT)),
+                if (!Identifier.isValidPath(modName)) throw new IllegalArgumentException("invalid modifier name '" + modName + "'");
+                Mod mod = new Mod(modName, Identifier.parse(GsonHelper.getAsString(m, "attribute").toLowerCase(Locale.ROOT)),
                         base, base ? AttributeModifier.Operation.ADD_VALUE : Strict.operation(op), min, max);
                 if (mod.attribute().isEmpty()) throw new IllegalArgumentException("unknown attribute " + mod.attributeId());
                 mods.add(mod);

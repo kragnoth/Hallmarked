@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
 /**
@@ -44,8 +44,8 @@ import net.minecraft.util.GsonHelper;
 public record Grade(String name, ChatFormatting color, int rank, int minAffixes, int maxAffixes,
                     int maxPrefixes, int maxSuffixes, int flaws, float rollMin, float rollMax,
                     boolean titled, boolean hidden, double luckScaling, Map<String, Double> weights,
-                    int inlaySlots, @org.jetbrains.annotations.Nullable net.minecraft.network.chat.TextColor inlayTint,
-                    @org.jetbrains.annotations.Nullable Announce announce, boolean beam, boolean champion,
+                    int inlaySlots, @org.jspecify.annotations.Nullable net.minecraft.network.chat.TextColor inlayTint,
+                    @org.jspecify.annotations.Nullable Announce announce, boolean beam, boolean champion,
                     int salvage, boolean appraise, double durability, int sell,
                     float workMin, float workMax, double charmLesser, double charmGreater, int charmMax,
                     int cantripSlots, double[] cantripChance, double[] cantripMinLuck, JsonObject source) {
@@ -54,7 +54,7 @@ public record Grade(String name, ChatFormatting color, int rank, int minAffixes,
      * Fanfare when a player's roll lands on this grade: {@code {"sound": "...", "pitch": 1.4, "scope": "player"|"server"}}.
      * "player" plays the sound and an action-bar line for the finder; "server" also tells everyone in chat.
      */
-    public record Announce(ResourceLocation sound, float pitch, boolean serverWide) {}
+    public record Announce(Identifier sound, float pitch, boolean serverWide) {}
 
     /** Weight for a roll source. Custom sources a grade doesn't list fall back to "loot", then "crafted". */
     public double weight(String source) {
@@ -64,7 +64,7 @@ public record Grade(String name, ChatFormatting color, int rank, int minAffixes,
         return w == null ? 0.0 : w;
     }
 
-    public static Grade parse(ResourceLocation id, JsonObject json) {
+    public static Grade parse(Identifier id, JsonObject json) {
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".grade." + id.getPath());
         Strict.warnUnknownKeys(id, json, java.util.Set.of("name", "color", "rank", "affixes", "max_prefixes", "max_suffixes",
                 "flaws", "roll", "titled", "hidden", "luck_scaling", "weights", "inlay_slots", "inlay_tint", "announce", "beam", "champion", "salvage", "appraise", "durability", "sell", "workmanship", "charms", "cantrips", "enabled"), "Grade");
@@ -124,13 +124,13 @@ public record Grade(String name, ChatFormatting color, int rank, int minAffixes,
         return Math.max(0.0, Math.min(1.0, v));
     }
 
-    @org.jetbrains.annotations.Nullable
+    @org.jspecify.annotations.Nullable
     private static Announce parseAnnounce(JsonObject json) {
         if (!json.has("announce")) return null;
         JsonObject a = GsonHelper.getAsJsonObject(json, "announce");
         String scope = GsonHelper.getAsString(a, "scope", "player");
         if (!scope.equals("player") && !scope.equals("server")) throw new IllegalArgumentException("announce.scope must be player or server");
-        return new Announce(ResourceLocation.parse(GsonHelper.getAsString(a, "sound")), GsonHelper.getAsFloat(a, "pitch", 1.0F),
+        return new Announce(Identifier.parse(GsonHelper.getAsString(a, "sound")), GsonHelper.getAsFloat(a, "pitch", 1.0F),
                 scope.equals("server"));
     }
 }

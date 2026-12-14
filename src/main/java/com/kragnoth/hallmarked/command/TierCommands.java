@@ -1,5 +1,10 @@
 package com.kragnoth.hallmarked.command;
 
+import com.kragnoth.hallmarked.compat.ItemKinds;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterials;
+import net.minecraft.world.item.equipment.ArmorType;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -27,12 +32,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TieredItem;
-import net.minecraft.world.item.Tiers;
 import net.neoforged.fml.loading.FMLPaths;
 
 /**
@@ -143,37 +145,55 @@ final class TierCommands {
         }
         String tierName = tier == null ? "" : tier.name().substring(tier.name().lastIndexOf('.') + 1);
         int durability = stack.getMaxDamage();
-        int ench = item.getEnchantmentValue(stack);
+        int ench = ItemKinds.enchantability(stack);
 
-        if (item instanceof TieredItem t) {
-            var mat = t.getTier();
-            String cls = mat.getClass().getSimpleName().isEmpty() ? mat.getClass().getName() : mat.getClass().getSimpleName();
-            String material = mat instanceof Tiers v ? "vanilla " + v.name().toLowerCase(Locale.ROOT) : "modded tier " + cls;
-            int uses = mat.getUses();
-            String stats = "uses " + uses + ", damage bonus " + mat.getAttackDamageBonus() + ", speed " + mat.getSpeed();
+        // 26.1.2: no TieredItem / Tiers / ArmorItem. Vanilla materials are recognised by the repair tag (tools) or
+        // the equipment asset (armor); modded ones are described from the stack's own components.
+        if (ItemKinds.isTool(stack)) {
+            var mat = ItemKinds.vanillaToolMaterial(stack);
+            var tag = ItemKinds.repairTag(stack);
+            String material = mat != null ? "vanilla " + ItemKinds.vanillaToolTier(stack)
+                    : "modded tool (repair " + (tag == null ? "none" : "#" + tag.location()) + ")";
+            int uses = durability;
+            String stats = "uses " + uses + (mat != null ? ", damage bonus " + mat.attackDamageBonus() + ", speed " + mat.speed() : "");
             String suggested, why;
             // Vanilla reference: wood 59 uses / 15 ench, stone 131 / 5, gold 32 / 22, iron 250 / 14.
             // Precious metals (gold, silver) take enchantments well without outlasting iron.
-            if (mat.getEnchantmentValue() >= 18 && uses < 250) { suggested = "golden"; why = "enchantability " + mat.getEnchantmentValue() + " with sub-iron durability (like gold or silver)"; }
+            if (ench >= 18 && uses < 250) { suggested = "golden"; why = "enchantability " + ench + " with sub-iron durability (like gold or silver)"; }
             else if (uses <= 80) { suggested = "crude"; why = "durability at or below wood (" + uses + " <= 80)"; }
             else if (uses <= 200) { suggested = "plain"; why = "durability between stone and iron (" + uses + " <= 200)"; }
             else { suggested = ""; why = "iron-class or better (" + uses + " uses)"; }
-            return new Row(id.toString(), id.getNamespace(), category, material, durability, mat.getEnchantmentValue(), stats, tierName, suggested, why);
+            return new Row(id.toString(), id.getNamespace(), category, material, durability, ench, stats, tierName, suggested, why);
         }
-        if (item instanceof ArmorItem a) {
-            ArmorMaterial mat = a.getMaterial().value();
-            String material = a.getMaterial().unwrapKey().map(k -> k.location().toString()).orElse("unregistered");
-            int total = 0;
-            for (ArmorItem.Type type : new ArmorItem.Type[]{ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE,
-                    ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS}) total += mat.defense().getOrDefault(type, 0);
-            String stats = "set armor " + total + ", toughness " + mat.toughness();
+        if (ItemKinds.isArmor(stack)) {
+            ArmorMaterial mat = ItemKinds.vanillaArmorMaterial(stack);
+            String material = ItemKinds.armorMaterialId(stack).map(Object::toString).orElse("unregistered");
+            int total;
+            float toughness;
+            if (mat != null) {
+                total = 0;
+                for (ArmorType type : new ArmorType[]{ArmorType.HELMET, ArmorType.CHESTPLATE, ArmorType.LEGGINGS,
+                        ArmorType.BOOTS}) total += mat.defense().getOrDefault(type, 0);
+                toughness = mat.toughness();
+                ench = mat.enchantmentValue();
+            } else {
+                // Modded: scale this piece's armor to a full set by iron's share for the same slot.
+                var slot = ItemKinds.armorSlot(stack);
+                ArmorType type = slot == net.minecraft.world.entity.EquipmentSlot.HEAD ? ArmorType.HELMET
+                        : slot == net.minecraft.world.entity.EquipmentSlot.CHEST ? ArmorType.CHESTPLATE
+                        : slot == net.minecraft.world.entity.EquipmentSlot.LEGS ? ArmorType.LEGGINGS : ArmorType.BOOTS;
+                int ironPiece = ArmorMaterials.IRON.defense().getOrDefault(type, 1);
+                total = (int) Math.round(ItemKinds.armorValue(stack) * 15.0 / ironPiece);
+                toughness = 0;
+            }
+            String stats = "set armor " + total + (mat != null ? ", toughness " + toughness : " (estimated from this piece)");
             String suggested, why;
             // Vanilla full-set armor: leather 7, gold 11, chainmail 12, iron 15, diamond 20, netherite 20.
-            if (mat.enchantmentValue() >= 17 && total >= 9 && total <= 14) { suggested = "golden"; why = "enchantability " + mat.enchantmentValue() + " with sub-iron armor (like gold or silver)"; }
+            if (ench >= 17 && total >= 9 && total <= 14) { suggested = "golden"; why = "enchantability " + ench + " with sub-iron armor (like gold or silver)"; }
             else if (total <= 8) { suggested = "crude"; why = "set armor " + total + " <= 8 (like leather)"; }
             else if (total <= 13) { suggested = "plain"; why = "set armor " + total + " <= 13 (like chainmail)"; }
             else { suggested = ""; why = "iron-class or better (set armor " + total + ")"; }
-            return new Row(id.toString(), id.getNamespace(), category, material, durability, mat.enchantmentValue(), stats, tierName, suggested, why);
+            return new Row(id.toString(), id.getNamespace(), category, material, durability, ench, stats, tierName, suggested, why);
         }
         return new Row(id.toString(), id.getNamespace(), category, "unknown", durability, ench, "", tierName, "",
                 "no vanilla material to compare; decide by hand");

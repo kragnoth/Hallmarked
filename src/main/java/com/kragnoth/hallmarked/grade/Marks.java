@@ -12,7 +12,7 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Every attribute modifier an item carries from its quality and its affixes, in one place, so item
@@ -167,7 +167,7 @@ public final class Marks {
         List<BaseScale> scales = baseScales(stack);
         if (scales.isEmpty()) return;
         var defaults = ownModifiers(stack);
-        java.util.Set<net.minecraft.resources.ResourceLocation> own = new java.util.HashSet<>();
+        java.util.Set<net.minecraft.resources.Identifier> own = new java.util.HashSet<>();
         for (var e : defaults.modifiers()) own.add(e.modifier().id());
         // The item's own base modifier is left alone; the difference goes on as its own signed addition
         // (hallmarked:work/<attribute>/<n>), so every tooltip renderer shows it as a coloured +X / -X line.

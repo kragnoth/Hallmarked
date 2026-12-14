@@ -1,9 +1,7 @@
 {
   "name": "hallmarked.inlay.protective_lacquer",
   "group": "ward",
-  "material": {
-    "item": "minecraft:honeycomb"
-  },
+  "material": "minecraft:honeycomb",
   "armor": {
     "modifiers": []
   },
