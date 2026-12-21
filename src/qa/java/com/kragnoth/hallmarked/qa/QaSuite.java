@@ -148,6 +148,14 @@ final class QaSuite {
             case 0 -> {
                 long t0 = System.nanoTime();
                 base = new BlockPos(0, level.getMaxY() - 40, 0);
+                // no player keeps the arena loaded: until its entities are, dropped items can't be found
+                boolean ready = true;
+                for (int x = -1; x <= 0; x++) for (int z = -1; z <= 0; z++) {
+                    level.setChunkForced(x, z, true);
+                    ready &= level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(x, z));
+                }
+                if (!ready && tick < 1200) return false;
+                if (!ready) bug("data", "the arena's chunks never loaded");
                 prepareArena();
                 guard("data", "load check", this::dataCounts);
                 guard("work", "1.23 workmanship / cantrips / materials / tooltip", this::v123Tests);
@@ -1425,6 +1433,8 @@ final class QaSuite {
                 var chunk = level.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
                 for (var be : chunk.getBlockEntities().values()) {
                     if (!(be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity rc) || rc.getLootTable() == null) continue;
+                    // the suite's own igloo modifier grades gear there as crafted (not found); injected set pieces still are
+                    if (rc.getLootTable().identifier().toString().equals("minecraft:chests/igloo_chest")) continue;
                     rc.unpackLootTable(alice);
                     for (int k = 0; k < rc.getContainerSize(); k++) {
                         ItemStack x = rc.getItem(k);
