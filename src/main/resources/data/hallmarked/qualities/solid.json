@@ -5,7 +5,7 @@
     "modifiers": [
       {
         "name": "solid_shield_knockback_resistance",
-        "attribute": "minecraft:generic.knockback_resistance",
+        "attribute": "minecraft:knockback_resistance",
         "operation": "addition",
         "value": 0.05
       }
@@ -15,7 +15,7 @@
     "modifiers": [
       {
         "name": "solid_knockback_resistance",
-        "attribute": "minecraft:generic.knockback_resistance",
+        "attribute": "minecraft:knockback_resistance",
         "operation": "addition",
         "value": 0.05
       }

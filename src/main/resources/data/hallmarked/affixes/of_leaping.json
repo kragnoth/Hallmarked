@@ -7,7 +7,7 @@
     "modifiers": [
       {
         "name": "of_leaping_jump",
-        "attribute": "minecraft:generic.jump_strength",
+        "attribute": "minecraft:jump_strength",
         "operation": "multiply_total",
         "min": 0.05,
         "max": 0.2

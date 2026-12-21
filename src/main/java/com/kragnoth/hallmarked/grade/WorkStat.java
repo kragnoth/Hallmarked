@@ -24,7 +24,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
  *
  * <pre>{@code
  * { "name": "hallmarked.work.edge", "for": "weapon",
- *   "tool": { "modifiers": [ { "name": "edge", "attribute": "minecraft:generic.attack_damage",
+ *   "tool": { "modifiers": [ { "name": "edge", "attribute": "minecraft:attack_damage",
  *                              "operation": "base", "min": 0.8, "max": 1.3 } ] } }
  * }</pre>
  *

@@ -103,7 +103,7 @@ named compound with the same stats and values.
 `data/<ns>/affixes/<id>.json`
 ```json
 { "name": "hallmarked.affix.honed", "type": "prefix", "weight": 10, "group": "melee_damage",
-  "tool": { "modifiers": [ { "name": "honed_attack_damage", "attribute": "minecraft:generic.attack_damage",
+  "tool": { "modifiers": [ { "name": "honed_attack_damage", "attribute": "minecraft:attack_damage",
                              "operation": "multiply_total", "min": 0.03, "max": 0.12 } ] } }
 ```
 * `type` is `prefix`, `suffix` or `flaw`.
@@ -135,7 +135,7 @@ named compound with the same stats and values.
 { "type": "hallmarked:grade_loot", "source": "boss",
   "conditions": [ { "condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:entities/wither" } ] }
 ```
-* Register the file in `data/neoforge/loot_modifiers/global_loot_modifiers.json`.
+* That's all: since 26.1 every file in a `loot_modifiers` folder is loaded; `global_loot_modifiers.json` is gone.
 * Plain loot needs no modifier: every loot roll is graded as `"loot"` when it finishes, after all loot modifiers
   (NeoForge's, other mods', LootJS scripts), so gear any of them adds is graded too. A `grade_loot` modifier always
   runs before that and wins. NeoForge doesn't keep the listed order between modifiers, so if you add several, don't let

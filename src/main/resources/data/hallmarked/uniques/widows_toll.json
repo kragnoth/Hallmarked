@@ -17,7 +17,7 @@
       },
       {
         "name": "widows_toll_luck",
-        "attribute": "minecraft:generic.luck",
+        "attribute": "minecraft:luck",
         "operation": "addition",
         "value": 0.5
       }

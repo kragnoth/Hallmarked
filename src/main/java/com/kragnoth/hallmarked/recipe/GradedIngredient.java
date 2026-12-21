@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * Create, KubeJS, JEI.
  *
  * <pre>{@code
- * { "type": "hallmarked:graded", "items": { "tag": "minecraft:swords" },
+ * { "type": "hallmarked:graded", "items": "#minecraft:swords",
  *   "min_grade": "masterwork", "max_grade": "gearwrought", "quality": "hallmarked.quality.keen" }
  * }</pre>
  * Grades may be given by short id ("masterwork") or full name. All filters are optional except {@code items}.

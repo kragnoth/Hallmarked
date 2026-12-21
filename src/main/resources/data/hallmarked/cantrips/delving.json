@@ -1,7 +1,7 @@
 {
   "name": "hallmarked.cantrip.delving",
   "group": "mining_speed",
-  "attribute": "minecraft:player.block_break_speed",
+  "attribute": "minecraft:block_break_speed",
   "operation": "multiply_total",
   "values": [
     0.04,

@@ -21,8 +21,8 @@ import net.minecraft.world.level.Level;
  * Declares a material the Assay Anvil accepts for re-marking equipment.
  *
  * <pre>{@code
- * { "type": "hallmarked:reforge_material", "equipment": { "tag": "c:tools/bow" },
- *   "material": { "item": "minecraft:string" }, "cost": 1 }
+ * { "type": "hallmarked:reforge_material", "equipment": "#c:tools/bow",
+ *   "material": "minecraft:string", "cost": 1 }
  * }</pre>
  * Omitting {@code equipment} makes the material valid for every piece of equipment (the old "Fallback").
  * An item's own repair material is always accepted at cost 1 without needing a recipe.

@@ -70,7 +70,7 @@ Simulated five-day playthroughs (Overworld and some Nether, no End), chance to h
       "durability": 407, "fire_resistant": true },
     { "key": "helm", "item": "minecraft:iron_helmet", "trim": { "pattern": "minecraft:ward", "material": "minecraft:gold" },
       "dye": "#3a2458", "base_color": "blue", "glint": false,
-      "modifiers": [ { "name": "my_helm_toughness", "attribute": "minecraft:generic.armor_toughness", "operation": "addition", "value": 1 } ] } ],
+      "modifiers": [ { "name": "my_helm_toughness", "attribute": "minecraft:armor_toughness", "operation": "addition", "value": 1 } ] } ],
   "tables": [ { "tables": ["minecraft:chests/stronghold_*"], "chance": 0.05, "pieces": ["helm", "bulwark"] } ],
   "bonuses": [
     { "pieces": 1, "per_piece": true, "modifiers": [ ... ] },

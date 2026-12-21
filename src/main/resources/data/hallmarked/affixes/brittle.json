@@ -6,7 +6,7 @@
     "modifiers": [
       {
         "name": "brittle_toughness",
-        "attribute": "minecraft:generic.armor_toughness",
+        "attribute": "minecraft:armor_toughness",
         "operation": "addition",
         "min": -0.25,
         "max": -1.0

@@ -8,7 +8,7 @@
     "modifiers": [
       {
         "name": "sump_submerged_mining",
-        "attribute": "minecraft:player.submerged_mining_speed",
+        "attribute": "minecraft:submerged_mining_speed",
         "operation": "addition",
         "min": 0.2,
         "max": 0.6

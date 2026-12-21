@@ -16,7 +16,7 @@
       "modifiers": [
         {
           "name": "free_lance_sallet_damage",
-          "attribute": "minecraft:generic.attack_damage",
+          "attribute": "minecraft:attack_damage",
           "operation": "addition",
           "value": 0.5
         }
@@ -32,13 +32,13 @@
       "modifiers": [
         {
           "name": "free_lance_hauberk_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         },
         {
           "name": "free_lance_hauberk_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 2
         }
@@ -54,7 +54,7 @@
       "modifiers": [
         {
           "name": "free_lance_chausses_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.03
         }
@@ -71,7 +71,7 @@
       "modifiers": [
         {
           "name": "free_lance_sabatons_kb",
-          "attribute": "minecraft:generic.knockback_resistance",
+          "attribute": "minecraft:knockback_resistance",
           "operation": "addition",
           "value": 0.05
         }
@@ -83,13 +83,13 @@
       "modifiers": [
         {
           "name": "free_lance_sword_damage",
-          "attribute": "minecraft:generic.attack_damage",
+          "attribute": "minecraft:attack_damage",
           "operation": "addition",
           "value": 1
         },
         {
           "name": "free_lance_sword_speed",
-          "attribute": "minecraft:generic.attack_speed",
+          "attribute": "minecraft:attack_speed",
           "operation": "multiply_total",
           "value": 0.05
         }
@@ -102,7 +102,7 @@
       "modifiers": [
         {
           "name": "free_lance_2_damage",
-          "attribute": "minecraft:generic.attack_damage",
+          "attribute": "minecraft:attack_damage",
           "operation": "multiply_total",
           "value": 0.05
         }
@@ -113,13 +113,13 @@
       "modifiers": [
         {
           "name": "free_lance_3_knockback",
-          "attribute": "minecraft:generic.attack_knockback",
+          "attribute": "minecraft:attack_knockback",
           "operation": "addition",
           "value": 0.5
         },
         {
           "name": "free_lance_3_kb_resist",
-          "attribute": "minecraft:generic.knockback_resistance",
+          "attribute": "minecraft:knockback_resistance",
           "operation": "addition",
           "value": 0.05
         }
@@ -130,13 +130,13 @@
       "modifiers": [
         {
           "name": "free_lance_4_speed",
-          "attribute": "minecraft:generic.attack_speed",
+          "attribute": "minecraft:attack_speed",
           "operation": "multiply_total",
           "value": 0.08
         },
         {
           "name": "free_lance_4_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 2
         }

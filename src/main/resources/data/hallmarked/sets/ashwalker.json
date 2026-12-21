@@ -24,7 +24,7 @@
       "modifiers": [
         {
           "name": "ashwalker_hood_burn",
-          "attribute": "minecraft:generic.burning_time",
+          "attribute": "minecraft:burning_time",
           "operation": "multiply_total",
           "value": -0.25
         }
@@ -47,13 +47,13 @@
       "modifiers": [
         {
           "name": "ashwalker_mail_burn",
-          "attribute": "minecraft:generic.burning_time",
+          "attribute": "minecraft:burning_time",
           "operation": "multiply_total",
           "value": -0.25
         },
         {
           "name": "ashwalker_mail_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 2
         }
@@ -76,7 +76,7 @@
       "modifiers": [
         {
           "name": "ashwalker_tassets_burn",
-          "attribute": "minecraft:generic.burning_time",
+          "attribute": "minecraft:burning_time",
           "operation": "multiply_total",
           "value": -0.25
         }
@@ -100,13 +100,13 @@
       "modifiers": [
         {
           "name": "ashwalker_boots_burn",
-          "attribute": "minecraft:generic.burning_time",
+          "attribute": "minecraft:burning_time",
           "operation": "multiply_total",
           "value": -0.25
         },
         {
           "name": "ashwalker_boots_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.03
         }
@@ -137,7 +137,7 @@
       "modifiers": [
         {
           "name": "ashwalker_2_toughness",
-          "attribute": "minecraft:generic.armor_toughness",
+          "attribute": "minecraft:armor_toughness",
           "operation": "addition",
           "value": 1
         }
@@ -169,7 +169,7 @@
       "modifiers": [
         {
           "name": "ashwalker_5_damage",
-          "attribute": "minecraft:generic.attack_damage",
+          "attribute": "minecraft:attack_damage",
           "operation": "multiply_total",
           "value": 0.1
         },

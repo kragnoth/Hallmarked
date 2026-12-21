@@ -1,7 +1,7 @@
 {
   "name": "hallmarked.cantrip.fleetness",
   "group": "movement_speed",
-  "attribute": "minecraft:generic.movement_speed",
+  "attribute": "minecraft:movement_speed",
   "operation": "multiply_total",
   "values": [
     0.02,

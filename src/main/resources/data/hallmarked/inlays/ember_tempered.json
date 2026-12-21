@@ -6,7 +6,7 @@
     "modifiers": [
       {
         "name": "ember_tempered_burning",
-        "attribute": "minecraft:generic.burning_time",
+        "attribute": "minecraft:burning_time",
         "operation": "multiply_base",
         "value": -0.15
       }

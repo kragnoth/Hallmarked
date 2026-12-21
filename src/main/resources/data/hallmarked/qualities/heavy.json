@@ -5,7 +5,7 @@
     "modifiers": [
       {
         "name": "heavy_shield_movement_speed",
-        "attribute": "minecraft:generic.movement_speed",
+        "attribute": "minecraft:movement_speed",
         "operation": "multiply_total",
         "value": -0.1
       }
@@ -15,7 +15,7 @@
     "modifiers": [
       {
         "name": "heavy_movement_speed",
-        "attribute": "minecraft:generic.movement_speed",
+        "attribute": "minecraft:movement_speed",
         "operation": "multiply_total",
         "value": -0.1
       }

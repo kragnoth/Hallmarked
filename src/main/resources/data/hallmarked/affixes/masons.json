@@ -8,7 +8,7 @@
     "modifiers": [
       {
         "name": "masons_efficiency",
-        "attribute": "minecraft:player.mining_efficiency",
+        "attribute": "minecraft:mining_efficiency",
         "operation": "addition",
         "min": 1.0,
         "max": 5.0

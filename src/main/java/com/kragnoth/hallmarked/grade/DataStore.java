@@ -70,6 +70,10 @@ public final class DataStore<T> {
                 net.minecraft.resources.FileToIdConverter.json(folder)) {
             @Override
             protected void apply(Map<Identifier, JsonElement> files, ResourceManager rm, ProfilerFiller profiler) {
+                com.kragnoth.hallmarked.compat.HMCodecs.during(getRegistryLookup(), () -> load(files));
+            }
+
+            private void load(Map<Identifier, JsonElement> files) {
                 List<Map.Entry<Identifier, JsonElement>> entries = new ArrayList<>(files.entrySet());
                 entries.sort(Comparator
                         .comparing((Map.Entry<Identifier, JsonElement> e) -> !e.getKey().getNamespace().equals(Hallmarked.MODID))

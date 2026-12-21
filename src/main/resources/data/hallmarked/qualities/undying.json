@@ -11,7 +11,7 @@
       },
       {
         "name": "undying_max_health",
-        "attribute": "minecraft:generic.max_health",
+        "attribute": "minecraft:max_health",
         "operation": "addition",
         "value": 2
       }

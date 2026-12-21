@@ -63,7 +63,7 @@ every matching region, the loot table's `loot_odds` entry and the material tier.
 (factor > 0, applied to the attribute total from the item, i.e. including the attribute's default value):
 ```json
 { "name": "hallmarked.work.edge", "for": "weapon",
-  "tool": { "modifiers": [ { "name": "edge", "attribute": "minecraft:generic.attack_damage",
+  "tool": { "modifiers": [ { "name": "edge", "attribute": "minecraft:attack_damage",
                              "operation": "base", "min": 0.8, "max": 1.3 } ] } }
 ```
 Other operations (`addition`, `multiply_base`, `multiply_total`) add a modifier as affixes do. Every stat that applies
@@ -133,7 +133,7 @@ Applied as a player modifier `hallmarked:cantrip/<group>`.
 Data `data/<ns>/cantrips/<id>.json`:
 
 ```json
-{ "name": "hallmarked.cantrip.vitality", "group": "max_health", "attribute": "minecraft:generic.max_health",
+{ "name": "hallmarked.cantrip.vitality", "group": "max_health", "attribute": "minecraft:max_health",
   "operation": "addition", "values": [1, 2, 3, 5], "on": ["armor", "shield", "bauble"], "weight": 10,
   "for": "weapon", "requires_mods": ["some_mod"] }
 ```

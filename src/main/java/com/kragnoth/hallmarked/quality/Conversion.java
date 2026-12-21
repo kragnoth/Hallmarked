@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
  * otherwise do nothing. Instead it becomes the matching stat for that role, so a Divine shovel is a Divine shovel.
  *
  * <pre>{@code
- * { "role": "weapon", "from": "minecraft:player.block_break_speed", "to": "minecraft:generic.attack_damage",
+ * { "role": "weapon", "from": "minecraft:block_break_speed", "to": "minecraft:attack_damage",
  *   "scale": 0.75, "operation": "multiply_total", "convert_negative": false }
  * }</pre>
  * Only tools that are a weapon or a digger but not both are affected (axes and unreadable tools keep the bundle as is).

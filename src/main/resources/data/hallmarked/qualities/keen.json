@@ -5,13 +5,13 @@
     "modifiers": [
       {
         "name": "keen_attack_speed",
-        "attribute": "minecraft:generic.attack_speed",
+        "attribute": "minecraft:attack_speed",
         "operation": "multiply_total",
         "value": 0.1
       },
       {
         "name": "keen_attack_damage",
-        "attribute": "minecraft:generic.attack_damage",
+        "attribute": "minecraft:attack_damage",
         "operation": "multiply_total",
         "value": 0.1
       }

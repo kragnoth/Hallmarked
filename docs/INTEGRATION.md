@@ -5,8 +5,8 @@ Assay Anvil materials are recipes. They replace the old `Fallback` and `Override
 
 ```json
 { "type": "hallmarked:reforge_material",
-  "equipment": { "tag": "c:tools/bow" },
-  "material":  { "item": "minecraft:string" },
+  "equipment": "#c:tools/bow",
+  "material":  "minecraft:string",
   "cost": 1 }
 ```
 * **No `equipment`:** the material works on any piece of equipment. The built-in `fallback_obsidian` is one of these.
@@ -28,7 +28,7 @@ This ingredient matches items by grade and/or quality. It works wherever an ingr
 recipes, Create, KubeJS and JEI.
 
 ```json
-{ "type": "hallmarked:graded", "items": { "tag": "minecraft:swords" },
+{ "type": "hallmarked:graded", "items": "#minecraft:swords",
   "min_grade": "masterwork", "max_grade": "gearwrought", "quality": "keen" }
 ```
 * Only `items` is required. Grades can be short ids (`masterwork`) or full names.

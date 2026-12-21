@@ -13,7 +13,7 @@
       },
       {
         "name": "ash_strung_health",
-        "attribute": "minecraft:generic.max_health",
+        "attribute": "minecraft:max_health",
         "operation": "addition",
         "min": -2,
         "max": -2

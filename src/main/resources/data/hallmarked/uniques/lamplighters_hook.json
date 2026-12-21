@@ -11,13 +11,13 @@
     "modifiers": [
       {
         "name": "lamplighter_damage",
-        "attribute": "minecraft:generic.attack_damage",
+        "attribute": "minecraft:attack_damage",
         "operation": "multiply_total",
         "value": 0.12
       },
       {
         "name": "lamplighter_reach",
-        "attribute": "minecraft:player.entity_interaction_range",
+        "attribute": "minecraft:entity_interaction_range",
         "operation": "addition",
         "value": 0.75
       }

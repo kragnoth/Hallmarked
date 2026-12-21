@@ -7,7 +7,7 @@
     "modifiers": [
       {
         "name": "of_vigor_max_health",
-        "attribute": "minecraft:generic.max_health",
+        "attribute": "minecraft:max_health",
         "operation": "addition",
         "min": 1,
         "max": 3
@@ -18,7 +18,7 @@
     "modifiers": [
       {
         "name": "of_vigor_bow_max_health",
-        "attribute": "minecraft:generic.max_health",
+        "attribute": "minecraft:max_health",
         "operation": "addition",
         "min": 1,
         "max": 3
@@ -29,7 +29,7 @@
     "modifiers": [
       {
         "name": "of_vigor_bauble_max_health",
-        "attribute": "minecraft:generic.max_health",
+        "attribute": "minecraft:max_health",
         "operation": "addition",
         "min": 1,
         "max": 3

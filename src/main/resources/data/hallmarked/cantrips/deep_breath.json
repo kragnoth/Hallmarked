@@ -1,7 +1,7 @@
 {
   "name": "hallmarked.cantrip.deep_breath",
   "group": "oxygen",
-  "attribute": "minecraft:generic.oxygen_bonus",
+  "attribute": "minecraft:oxygen_bonus",
   "operation": "addition",
   "values": [
     1,

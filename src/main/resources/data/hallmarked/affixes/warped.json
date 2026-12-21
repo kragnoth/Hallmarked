@@ -6,7 +6,7 @@
     "modifiers": [
       {
         "name": "warped_attack_speed",
-        "attribute": "minecraft:generic.attack_speed",
+        "attribute": "minecraft:attack_speed",
         "operation": "multiply_total",
         "min": -0.04,
         "max": -0.12

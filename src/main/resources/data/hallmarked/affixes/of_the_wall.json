@@ -7,7 +7,7 @@
     "modifiers": [
       {
         "name": "of_the_wall_knockback_resistance",
-        "attribute": "minecraft:generic.knockback_resistance",
+        "attribute": "minecraft:knockback_resistance",
         "operation": "addition",
         "min": 0.03,
         "max": 0.1

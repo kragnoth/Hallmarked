@@ -4,7 +4,7 @@
     "modifiers": [
       {
         "name": "temper",
-        "attribute": "minecraft:generic.armor_toughness",
+        "attribute": "minecraft:armor_toughness",
         "operation": "base",
         "min": 0.75,
         "max": 1.35

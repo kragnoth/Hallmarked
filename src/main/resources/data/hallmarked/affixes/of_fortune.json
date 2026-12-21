@@ -7,7 +7,7 @@
     "modifiers": [
       {
         "name": "of_fortune_luck",
-        "attribute": "minecraft:generic.luck",
+        "attribute": "minecraft:luck",
         "operation": "addition",
         "min": 0.25,
         "max": 1.0
@@ -18,7 +18,7 @@
     "modifiers": [
       {
         "name": "of_fortune_bow_luck",
-        "attribute": "minecraft:generic.luck",
+        "attribute": "minecraft:luck",
         "operation": "addition",
         "min": 0.25,
         "max": 1.0
@@ -29,7 +29,7 @@
     "modifiers": [
       {
         "name": "of_fortune_helmet_luck",
-        "attribute": "minecraft:generic.luck",
+        "attribute": "minecraft:luck",
         "operation": "addition",
         "min": 0.25,
         "max": 0.75

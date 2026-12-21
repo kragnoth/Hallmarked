@@ -1,7 +1,7 @@
 {
   "name": "hallmarked.cantrip.fortune",
   "group": "luck",
-  "attribute": "minecraft:generic.luck",
+  "attribute": "minecraft:luck",
   "operation": "addition",
   "values": [
     0.5,

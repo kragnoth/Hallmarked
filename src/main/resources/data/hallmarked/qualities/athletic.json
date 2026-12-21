@@ -5,13 +5,13 @@
     "modifiers": [
       {
         "name": "athletic_movement_speed",
-        "attribute": "minecraft:generic.movement_speed",
+        "attribute": "minecraft:movement_speed",
         "operation": "multiply_total",
         "value": 0.05
       },
       {
         "name": "athletic_jump_height",
-        "attribute": "minecraft:generic.jump_strength",
+        "attribute": "minecraft:jump_strength",
         "operation": "multiply_total",
         "value": 0.25
       }

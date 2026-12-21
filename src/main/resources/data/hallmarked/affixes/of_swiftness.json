@@ -7,7 +7,7 @@
     "modifiers": [
       {
         "name": "of_swiftness_bow_movement_speed",
-        "attribute": "minecraft:generic.movement_speed",
+        "attribute": "minecraft:movement_speed",
         "operation": "multiply_total",
         "min": 0.02,
         "max": 0.06
@@ -18,7 +18,7 @@
     "modifiers": [
       {
         "name": "of_swiftness_movement_speed",
-        "attribute": "minecraft:generic.movement_speed",
+        "attribute": "minecraft:movement_speed",
         "operation": "multiply_total",
         "min": 0.02,
         "max": 0.06
@@ -29,7 +29,7 @@
     "modifiers": [
       {
         "name": "of_swiftness_bauble_movement_speed",
-        "attribute": "minecraft:generic.movement_speed",
+        "attribute": "minecraft:movement_speed",
         "operation": "multiply_total",
         "min": 0.01,
         "max": 0.04

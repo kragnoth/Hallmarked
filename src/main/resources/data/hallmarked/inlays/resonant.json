@@ -6,7 +6,7 @@
     "modifiers": [
       {
         "name": "resonant_reach",
-        "attribute": "minecraft:player.entity_interaction_range",
+        "attribute": "minecraft:entity_interaction_range",
         "operation": "addition",
         "value": 0.5
       }

@@ -11,19 +11,19 @@
     "modifiers": [
       {
         "name": "coalwalker_burning",
-        "attribute": "minecraft:generic.burning_time",
+        "attribute": "minecraft:burning_time",
         "operation": "multiply_base",
         "value": -0.5
       },
       {
         "name": "coalwalker_fall",
-        "attribute": "minecraft:generic.safe_fall_distance",
+        "attribute": "minecraft:safe_fall_distance",
         "operation": "addition",
         "value": 3
       },
       {
         "name": "coalwalker_speed",
-        "attribute": "minecraft:generic.movement_speed",
+        "attribute": "minecraft:movement_speed",
         "operation": "multiply_total",
         "value": 0.05
       }

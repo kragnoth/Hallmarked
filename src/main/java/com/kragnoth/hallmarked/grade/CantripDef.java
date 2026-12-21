@@ -25,7 +25,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
  * counts - two Epic Vitality pieces give Epic Vitality once - so stacking cantrips across gear means variety, not piles.
  *
  * <pre>{@code
- * { "name": "hallmarked.cantrip.vitality", "group": "vitality", "attribute": "minecraft:generic.max_health",
+ * { "name": "hallmarked.cantrip.vitality", "group": "vitality", "attribute": "minecraft:max_health",
  *   "operation": "addition", "values": [1, 2, 3, 5], "on": ["armor", "shield", "bauble"], "weight": 10 }
  * }</pre>
  * {@code values} are Minor, Major, Epic, Legendary. {@code on} lists categories (tool, bow, shield, armor, helmet,

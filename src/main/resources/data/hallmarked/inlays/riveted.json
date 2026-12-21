@@ -6,7 +6,7 @@
     "modifiers": [
       {
         "name": "riveted_armor",
-        "attribute": "minecraft:generic.armor",
+        "attribute": "minecraft:armor",
         "operation": "addition",
         "value": 1
       }
@@ -16,7 +16,7 @@
     "modifiers": [
       {
         "name": "riveted_shield_armor",
-        "attribute": "minecraft:generic.armor",
+        "attribute": "minecraft:armor",
         "operation": "addition",
         "value": 1
       }

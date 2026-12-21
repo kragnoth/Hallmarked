@@ -21,13 +21,13 @@
       "modifiers": [
         {
           "name": "diver_helm_oxygen",
-          "attribute": "minecraft:generic.oxygen_bonus",
+          "attribute": "minecraft:oxygen_bonus",
           "operation": "addition",
           "value": 3
         },
         {
           "name": "diver_helm_mining",
-          "attribute": "minecraft:player.submerged_mining_speed",
+          "attribute": "minecraft:submerged_mining_speed",
           "operation": "addition",
           "value": 0.3
         }
@@ -49,7 +49,7 @@
       "modifiers": [
         {
           "name": "diver_coat_swim",
-          "attribute": "minecraft:generic.water_movement_efficiency",
+          "attribute": "minecraft:water_movement_efficiency",
           "operation": "addition",
           "value": 0.2
         }
@@ -70,7 +70,7 @@
       "modifiers": [
         {
           "name": "diver_legs_swim",
-          "attribute": "minecraft:generic.water_movement_efficiency",
+          "attribute": "minecraft:water_movement_efficiency",
           "operation": "addition",
           "value": 0.2
         }
@@ -91,13 +91,13 @@
       "modifiers": [
         {
           "name": "diver_boots_oxygen",
-          "attribute": "minecraft:generic.oxygen_bonus",
+          "attribute": "minecraft:oxygen_bonus",
           "operation": "addition",
           "value": 1
         },
         {
           "name": "diver_boots_fall",
-          "attribute": "minecraft:generic.safe_fall_distance",
+          "attribute": "minecraft:safe_fall_distance",
           "operation": "addition",
           "value": 2
         }
@@ -110,13 +110,13 @@
       "modifiers": [
         {
           "name": "diver_pick_efficiency",
-          "attribute": "minecraft:player.mining_efficiency",
+          "attribute": "minecraft:mining_efficiency",
           "operation": "addition",
           "value": 4
         },
         {
           "name": "diver_pick_submerged",
-          "attribute": "minecraft:player.submerged_mining_speed",
+          "attribute": "minecraft:submerged_mining_speed",
           "operation": "addition",
           "value": 0.5
         }
@@ -139,13 +139,13 @@
       "modifiers": [
         {
           "name": "diver_3_submerged",
-          "attribute": "minecraft:player.submerged_mining_speed",
+          "attribute": "minecraft:submerged_mining_speed",
           "operation": "addition",
           "value": 0.8
         },
         {
           "name": "diver_3_swim",
-          "attribute": "minecraft:generic.water_movement_efficiency",
+          "attribute": "minecraft:water_movement_efficiency",
           "operation": "addition",
           "value": 0.3
         }
@@ -170,7 +170,7 @@
       "modifiers": [
         {
           "name": "diver_5_mining",
-          "attribute": "minecraft:player.block_break_speed",
+          "attribute": "minecraft:block_break_speed",
           "operation": "multiply_total",
           "value": 0.2
         }

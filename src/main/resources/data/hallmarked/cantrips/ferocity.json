@@ -1,7 +1,7 @@
 {
   "name": "hallmarked.cantrip.ferocity",
   "group": "attack_damage",
-  "attribute": "minecraft:generic.attack_damage",
+  "attribute": "minecraft:attack_damage",
   "operation": "multiply_total",
   "values": [
     0.02,

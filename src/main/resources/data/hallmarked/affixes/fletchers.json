@@ -14,7 +14,7 @@
       },
       {
         "name": "fletchers_luck",
-        "attribute": "minecraft:generic.luck",
+        "attribute": "minecraft:luck",
         "operation": "addition",
         "min": 0.1,
         "max": 0.4

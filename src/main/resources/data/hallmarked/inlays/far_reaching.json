@@ -6,7 +6,7 @@
     "modifiers": [
       {
         "name": "far_reaching_block_reach",
-        "attribute": "minecraft:player.block_interaction_range",
+        "attribute": "minecraft:block_interaction_range",
         "operation": "addition",
         "value": 0.5
       }

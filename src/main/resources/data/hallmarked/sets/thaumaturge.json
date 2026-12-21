@@ -16,7 +16,7 @@
       "modifiers": [
         {
           "name": "thaumaturge_cowl_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         },
@@ -45,7 +45,7 @@
       "modifiers": [
         {
           "name": "thaumaturge_robe_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         },
@@ -80,7 +80,7 @@
       "modifiers": [
         {
           "name": "thaumaturge_breeches_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         },
@@ -109,7 +109,7 @@
       "modifiers": [
         {
           "name": "thaumaturge_slippers_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.04
         },
@@ -140,7 +140,7 @@
         },
         {
           "name": "thaumaturge_phylactery_luck",
-          "attribute": "minecraft:generic.luck",
+          "attribute": "minecraft:luck",
           "operation": "addition",
           "value": 0.5
         },
@@ -177,7 +177,7 @@
         },
         {
           "name": "thaumaturge_2_luck",
-          "attribute": "minecraft:generic.luck",
+          "attribute": "minecraft:luck",
           "operation": "addition",
           "value": 0.5
         }
@@ -206,7 +206,7 @@
         },
         {
           "name": "thaumaturge_3_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 1
         }
@@ -241,7 +241,7 @@
         },
         {
           "name": "thaumaturge_4_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 2
         }
@@ -270,7 +270,7 @@
         },
         {
           "name": "thaumaturge_5_luck",
-          "attribute": "minecraft:generic.luck",
+          "attribute": "minecraft:luck",
           "operation": "addition",
           "value": 1
         }

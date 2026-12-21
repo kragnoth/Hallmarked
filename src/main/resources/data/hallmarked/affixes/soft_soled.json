@@ -7,7 +7,7 @@
     "modifiers": [
       {
         "name": "soft_soled_sneak",
-        "attribute": "minecraft:player.sneaking_speed",
+        "attribute": "minecraft:sneaking_speed",
         "operation": "addition",
         "min": 0.03,
         "max": 0.1

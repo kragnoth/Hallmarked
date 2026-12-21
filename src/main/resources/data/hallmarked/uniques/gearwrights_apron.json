@@ -11,19 +11,19 @@
     "modifiers": [
       {
         "name": "apron_armor",
-        "attribute": "minecraft:generic.armor",
+        "attribute": "minecraft:armor",
         "operation": "addition",
         "value": 3
       },
       {
         "name": "apron_toughness",
-        "attribute": "minecraft:generic.armor_toughness",
+        "attribute": "minecraft:armor_toughness",
         "operation": "addition",
         "value": 1
       },
       {
         "name": "apron_health",
-        "attribute": "minecraft:generic.max_health",
+        "attribute": "minecraft:max_health",
         "operation": "addition",
         "value": 4
       }

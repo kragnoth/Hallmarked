@@ -22,7 +22,7 @@
       "modifiers": [
         {
           "name": "reaver_helm_damage",
-          "attribute": "minecraft:generic.attack_damage",
+          "attribute": "minecraft:attack_damage",
           "operation": "multiply_total",
           "value": 0.03
         }
@@ -45,7 +45,7 @@
       "modifiers": [
         {
           "name": "reaver_hide_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 3
         }
@@ -68,7 +68,7 @@
       "modifiers": [
         {
           "name": "reaver_legs_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.03
         }
@@ -90,7 +90,7 @@
       "modifiers": [
         {
           "name": "reaver_greaves_kb",
-          "attribute": "minecraft:generic.attack_knockback",
+          "attribute": "minecraft:attack_knockback",
           "operation": "addition",
           "value": 0.5
         }
@@ -107,7 +107,7 @@
       "modifiers": [
         {
           "name": "reaver_cleaver_damage",
-          "attribute": "minecraft:generic.attack_damage",
+          "attribute": "minecraft:attack_damage",
           "operation": "multiply_total",
           "value": 0.08
         }
@@ -120,13 +120,13 @@
       "modifiers": [
         {
           "name": "reaver_2_damage",
-          "attribute": "minecraft:generic.attack_damage",
+          "attribute": "minecraft:attack_damage",
           "operation": "multiply_total",
           "value": 0.1
         },
         {
           "name": "reaver_2_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": -2
         }
@@ -148,7 +148,7 @@
       "modifiers": [
         {
           "name": "reaver_4_speed",
-          "attribute": "minecraft:generic.attack_speed",
+          "attribute": "minecraft:attack_speed",
           "operation": "multiply_total",
           "value": 0.1
         }
@@ -166,7 +166,7 @@
       "modifiers": [
         {
           "name": "reaver_5_damage",
-          "attribute": "minecraft:generic.attack_damage",
+          "attribute": "minecraft:attack_damage",
           "operation": "multiply_total",
           "value": 0.15
         }

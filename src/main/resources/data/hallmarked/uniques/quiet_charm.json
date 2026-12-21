@@ -10,7 +10,7 @@
     "modifiers": [
       {
         "name": "quiet_charm_luck",
-        "attribute": "minecraft:generic.luck",
+        "attribute": "minecraft:luck",
         "operation": "addition",
         "value": 1.0
       },

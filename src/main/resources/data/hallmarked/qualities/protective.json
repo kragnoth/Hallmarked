@@ -5,7 +5,7 @@
     "modifiers": [
       {
         "name": "protective_armor",
-        "attribute": "minecraft:generic.armor",
+        "attribute": "minecraft:armor",
         "operation": "addition",
         "value": 0.5
       }

@@ -5,13 +5,13 @@
     "modifiers": [
       {
         "name": "blessed_luck",
-        "attribute": "minecraft:generic.luck",
+        "attribute": "minecraft:luck",
         "operation": "addition",
         "value": 0.4
       },
       {
         "name": "blessed_max_health",
-        "attribute": "minecraft:generic.max_health",
+        "attribute": "minecraft:max_health",
         "operation": "addition",
         "value": 2
       }

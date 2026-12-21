@@ -1,7 +1,7 @@
 {
   "name": "hallmarked.cantrip.vitality",
   "group": "max_health",
-  "attribute": "minecraft:generic.max_health",
+  "attribute": "minecraft:max_health",
   "operation": "addition",
   "values": [
     1,

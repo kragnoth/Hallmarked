@@ -23,7 +23,7 @@
         },
         {
           "name": "wayfarer_hood_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         }
@@ -39,7 +39,7 @@
       "modifiers": [
         {
           "name": "wayfarer_brigandine_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         },
@@ -62,13 +62,13 @@
       "modifiers": [
         {
           "name": "wayfarer_leggings_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.03
         },
         {
           "name": "wayfarer_leggings_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         }
@@ -84,13 +84,13 @@
       "modifiers": [
         {
           "name": "wayfarer_boots_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.04
         },
         {
           "name": "wayfarer_boots_fall",
-          "attribute": "minecraft:generic.safe_fall_distance",
+          "attribute": "minecraft:safe_fall_distance",
           "operation": "addition",
           "value": 1
         }
@@ -133,13 +133,13 @@
       "modifiers": [
         {
           "name": "wayfarer_2_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.05
         },
         {
           "name": "wayfarer_2_sneak",
-          "attribute": "minecraft:player.sneaking_speed",
+          "attribute": "minecraft:sneaking_speed",
           "operation": "addition",
           "value": 0.05
         }
@@ -150,13 +150,13 @@
       "modifiers": [
         {
           "name": "wayfarer_3_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         },
         {
           "name": "wayfarer_3_fall",
-          "attribute": "minecraft:generic.safe_fall_distance",
+          "attribute": "minecraft:safe_fall_distance",
           "operation": "addition",
           "value": 2
         }
@@ -202,7 +202,7 @@
         },
         {
           "name": "wayfarer_5_luck",
-          "attribute": "minecraft:generic.luck",
+          "attribute": "minecraft:luck",
           "operation": "addition",
           "value": 0.5
         }

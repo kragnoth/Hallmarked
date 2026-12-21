@@ -5,7 +5,7 @@
     "modifiers": [
       {
         "name": "dented_armor",
-        "attribute": "minecraft:generic.armor",
+        "attribute": "minecraft:armor",
         "operation": "addition",
         "value": -1
       }

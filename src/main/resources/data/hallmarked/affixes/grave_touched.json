@@ -13,7 +13,7 @@
       },
       {
         "name": "grave_touched_luck",
-        "attribute": "minecraft:generic.luck",
+        "attribute": "minecraft:luck",
         "operation": "addition",
         "min": -0.5,
         "max": -0.5

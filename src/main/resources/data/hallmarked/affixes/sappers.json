@@ -7,7 +7,7 @@
     "modifiers": [
       {
         "name": "sappers_blast",
-        "attribute": "minecraft:generic.explosion_knockback_resistance",
+        "attribute": "minecraft:explosion_knockback_resistance",
         "operation": "addition",
         "min": 0.08,
         "max": 0.25

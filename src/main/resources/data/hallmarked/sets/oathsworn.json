@@ -16,7 +16,7 @@
       "modifiers": [
         {
           "name": "oathsworn_helm_toughness",
-          "attribute": "minecraft:generic.armor_toughness",
+          "attribute": "minecraft:armor_toughness",
           "operation": "addition",
           "value": 1
         }
@@ -32,13 +32,13 @@
       "modifiers": [
         {
           "name": "oathsworn_cuirass_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         },
         {
           "name": "oathsworn_cuirass_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 2
         }
@@ -54,7 +54,7 @@
       "modifiers": [
         {
           "name": "oathsworn_greaves_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         }
@@ -70,7 +70,7 @@
       "modifiers": [
         {
           "name": "oathsworn_sabatons_kb",
-          "attribute": "minecraft:generic.knockback_resistance",
+          "attribute": "minecraft:knockback_resistance",
           "operation": "addition",
           "value": 0.05
         }
@@ -83,13 +83,13 @@
       "modifiers": [
         {
           "name": "oathsworn_bulwark_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         },
         {
           "name": "oathsworn_bulwark_kb",
-          "attribute": "minecraft:generic.knockback_resistance",
+          "attribute": "minecraft:knockback_resistance",
           "operation": "addition",
           "value": 0.05
         }
@@ -102,7 +102,7 @@
       "modifiers": [
         {
           "name": "oathsworn_2_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 2
         }
@@ -113,13 +113,13 @@
       "modifiers": [
         {
           "name": "oathsworn_3_armor",
-          "attribute": "minecraft:generic.armor",
+          "attribute": "minecraft:armor",
           "operation": "addition",
           "value": 1
         },
         {
           "name": "oathsworn_3_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 2
         }
@@ -130,19 +130,19 @@
       "modifiers": [
         {
           "name": "oathsworn_4_toughness",
-          "attribute": "minecraft:generic.armor_toughness",
+          "attribute": "minecraft:armor_toughness",
           "operation": "addition",
           "value": 2
         },
         {
           "name": "oathsworn_4_kb",
-          "attribute": "minecraft:generic.knockback_resistance",
+          "attribute": "minecraft:knockback_resistance",
           "operation": "addition",
           "value": 0.1
         },
         {
           "name": "oathsworn_4_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 4
         }

@@ -5,7 +5,7 @@
     "modifiers": [
       {
         "name": "flailing_attack_speed",
-        "attribute": "minecraft:generic.attack_speed",
+        "attribute": "minecraft:attack_speed",
         "operation": "multiply_total",
         "value": 0.03
       }

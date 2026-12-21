@@ -29,7 +29,7 @@ import net.minecraft.world.item.DyeColor;
  *   "pieces": [
  *     { "key": "helm", "item": "minecraft:iron_helmet", "dye": "#3b2a5a",
  *       "trim": { "pattern": "minecraft:ward", "material": "minecraft:gold" }, "base_color": "blue", "glint": false,
- *       "modifiers": [ { "name": "x_helm_armor", "attribute": "minecraft:generic.armor", "operation": "addition", "value": 1 } ] } ],
+ *       "modifiers": [ { "name": "x_helm_armor", "attribute": "minecraft:armor", "operation": "addition", "value": 1 } ] } ],
  *   "bonuses": [ { "pieces": 2, "modifiers": [ ... ], "procs": [ ... ] } ] }
  * }</pre>
  * A modifier whose attribute isn't registered (its mod isn't installed) is skipped, not an error, so one set can

@@ -39,8 +39,8 @@ The default chances are 1 % from loot and 0.2 % from mobs (the Quiet Charm is 2 
 
 ```json
 { "name": "hallmarked.unique.lamplighters_hook", "lore": "hallmarked.unique.lamplighters_hook.lore",
-  "items": { "item": "minecraft:iron_sword" }, "chance": { "loot": 0.01, "mob": 0.002 },
-  "tool": { "modifiers": [ { "name": "lamplighter_damage", "attribute": "minecraft:generic.attack_damage",
+  "items": "minecraft:iron_sword", "chance": { "loot": 0.01, "mob": 0.002 },
+  "tool": { "modifiers": [ { "name": "lamplighter_damage", "attribute": "minecraft:attack_damage",
                              "operation": "multiply_total", "value": 0.12 } ] },
   "enchantments": { "minecraft:looting": 1 } }
 ```

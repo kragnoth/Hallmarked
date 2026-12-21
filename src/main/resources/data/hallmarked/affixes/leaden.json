@@ -7,7 +7,7 @@
     "modifiers": [
       {
         "name": "leaden_attack_speed",
-        "attribute": "minecraft:generic.attack_speed",
+        "attribute": "minecraft:attack_speed",
         "operation": "multiply_total",
         "min": -0.08,
         "max": -0.18
@@ -18,7 +18,7 @@
     "modifiers": [
       {
         "name": "leaden_move",
-        "attribute": "minecraft:generic.movement_speed",
+        "attribute": "minecraft:movement_speed",
         "operation": "multiply_total",
         "min": -0.03,
         "max": -0.07

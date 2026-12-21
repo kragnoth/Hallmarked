@@ -5,13 +5,13 @@
     "modifiers": [
       {
         "name": "crumbling_armor_toughness",
-        "attribute": "minecraft:generic.armor_toughness",
+        "attribute": "minecraft:armor_toughness",
         "operation": "addition",
         "value": -1
       },
       {
         "name": "crumbling_armor",
-        "attribute": "minecraft:generic.armor",
+        "attribute": "minecraft:armor",
         "operation": "addition",
         "value": -1.5
       }

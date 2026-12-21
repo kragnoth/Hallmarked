@@ -8,7 +8,7 @@
     "modifiers": [
       {
         "name": "of_force_knockback",
-        "attribute": "minecraft:generic.attack_knockback",
+        "attribute": "minecraft:attack_knockback",
         "operation": "addition",
         "min": 0.2,
         "max": 0.8

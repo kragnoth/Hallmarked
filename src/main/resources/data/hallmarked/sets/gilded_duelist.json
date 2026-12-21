@@ -49,7 +49,7 @@
         },
         {
           "name": "duelist_doublet_speed",
-          "attribute": "minecraft:generic.attack_speed",
+          "attribute": "minecraft:attack_speed",
           "operation": "multiply_total",
           "value": 0.03
         }
@@ -71,7 +71,7 @@
       "modifiers": [
         {
           "name": "duelist_hose_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.04
         }
@@ -92,7 +92,7 @@
       "modifiers": [
         {
           "name": "duelist_boots_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.03
         }
@@ -116,7 +116,7 @@
         },
         {
           "name": "duelist_rapier_speed",
-          "attribute": "minecraft:generic.attack_speed",
+          "attribute": "minecraft:attack_speed",
           "operation": "multiply_total",
           "value": 0.08
         }
@@ -129,13 +129,13 @@
       "modifiers": [
         {
           "name": "duelist_2_move",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.05
         },
         {
           "name": "duelist_2_speed",
-          "attribute": "minecraft:generic.attack_speed",
+          "attribute": "minecraft:attack_speed",
           "operation": "multiply_total",
           "value": 0.05
         }
@@ -181,7 +181,7 @@
       "modifiers": [
         {
           "name": "duelist_5_speed",
-          "attribute": "minecraft:generic.attack_speed",
+          "attribute": "minecraft:attack_speed",
           "operation": "multiply_total",
           "value": 0.1
         }

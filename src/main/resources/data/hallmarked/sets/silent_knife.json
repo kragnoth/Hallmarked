@@ -28,7 +28,7 @@
         },
         {
           "name": "silent_knife_cowl_sneak",
-          "attribute": "minecraft:player.sneaking_speed",
+          "attribute": "minecraft:sneaking_speed",
           "operation": "addition",
           "value": 0.05
         }
@@ -56,7 +56,7 @@
         },
         {
           "name": "silent_knife_jerkin_speed",
-          "attribute": "minecraft:generic.attack_speed",
+          "attribute": "minecraft:attack_speed",
           "operation": "multiply_total",
           "value": 0.03
         }
@@ -77,7 +77,7 @@
       "modifiers": [
         {
           "name": "silent_knife_breeches_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.04
         }
@@ -99,13 +99,13 @@
       "modifiers": [
         {
           "name": "silent_knife_boots_sneak",
-          "attribute": "minecraft:player.sneaking_speed",
+          "attribute": "minecraft:sneaking_speed",
           "operation": "addition",
           "value": 0.1
         },
         {
           "name": "silent_knife_boots_fall",
-          "attribute": "minecraft:generic.safe_fall_distance",
+          "attribute": "minecraft:safe_fall_distance",
           "operation": "addition",
           "value": 1
         }
@@ -128,7 +128,7 @@
         },
         {
           "name": "silent_knife_knife_speed",
-          "attribute": "minecraft:generic.attack_speed",
+          "attribute": "minecraft:attack_speed",
           "operation": "multiply_total",
           "value": 0.05
         }
@@ -141,13 +141,13 @@
       "modifiers": [
         {
           "name": "silent_knife_2_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.05
         },
         {
           "name": "silent_knife_2_sneak",
-          "attribute": "minecraft:player.sneaking_speed",
+          "attribute": "minecraft:sneaking_speed",
           "operation": "addition",
           "value": 0.1
         }
@@ -164,7 +164,7 @@
         },
         {
           "name": "silent_knife_3_attack_speed",
-          "attribute": "minecraft:generic.attack_speed",
+          "attribute": "minecraft:attack_speed",
           "operation": "multiply_total",
           "value": 0.05
         }
@@ -187,7 +187,7 @@
         },
         {
           "name": "silent_knife_4_damage",
-          "attribute": "minecraft:generic.attack_damage",
+          "attribute": "minecraft:attack_damage",
           "operation": "multiply_total",
           "value": 0.08
         }

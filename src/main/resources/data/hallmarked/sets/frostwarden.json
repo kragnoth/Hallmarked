@@ -22,7 +22,7 @@
       "modifiers": [
         {
           "name": "frost_hood_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 1
         }
@@ -43,7 +43,7 @@
       "modifiers": [
         {
           "name": "frost_hauberk_toughness",
-          "attribute": "minecraft:generic.armor_toughness",
+          "attribute": "minecraft:armor_toughness",
           "operation": "addition",
           "value": 1
         }
@@ -65,7 +65,7 @@
       "modifiers": [
         {
           "name": "frost_legs_kb",
-          "attribute": "minecraft:generic.knockback_resistance",
+          "attribute": "minecraft:knockback_resistance",
           "operation": "addition",
           "value": 0.05
         }
@@ -87,7 +87,7 @@
       "modifiers": [
         {
           "name": "frost_boots_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.04
         },
@@ -123,7 +123,7 @@
       "modifiers": [
         {
           "name": "frost_2_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.05
         }
@@ -140,7 +140,7 @@
         },
         {
           "name": "frost_3_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 2
         }
@@ -151,7 +151,7 @@
       "modifiers": [
         {
           "name": "frost_4_toughness",
-          "attribute": "minecraft:generic.armor_toughness",
+          "attribute": "minecraft:armor_toughness",
           "operation": "addition",
           "value": 2
         }
@@ -169,13 +169,13 @@
       "modifiers": [
         {
           "name": "frost_5_kb",
-          "attribute": "minecraft:generic.knockback_resistance",
+          "attribute": "minecraft:knockback_resistance",
           "operation": "addition",
           "value": 0.2
         },
         {
           "name": "frost_5_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 4
         }

@@ -22,7 +22,7 @@
       "modifiers": [
         {
           "name": "delver_cap_reach",
-          "attribute": "minecraft:player.block_interaction_range",
+          "attribute": "minecraft:block_interaction_range",
           "operation": "addition",
           "value": 0.5
         }
@@ -43,7 +43,7 @@
       "modifiers": [
         {
           "name": "delver_jerkin_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 2
         }
@@ -65,7 +65,7 @@
       "modifiers": [
         {
           "name": "delver_pads_fall",
-          "attribute": "minecraft:generic.safe_fall_distance",
+          "attribute": "minecraft:safe_fall_distance",
           "operation": "addition",
           "value": 2
         }
@@ -86,7 +86,7 @@
       "modifiers": [
         {
           "name": "delver_boots_step",
-          "attribute": "minecraft:generic.step_height",
+          "attribute": "minecraft:step_height",
           "operation": "addition",
           "value": 0.5
         }
@@ -99,13 +99,13 @@
       "modifiers": [
         {
           "name": "delver_pick_efficiency",
-          "attribute": "minecraft:player.mining_efficiency",
+          "attribute": "minecraft:mining_efficiency",
           "operation": "addition",
           "value": 4
         },
         {
           "name": "delver_pick_speed",
-          "attribute": "minecraft:player.block_break_speed",
+          "attribute": "minecraft:block_break_speed",
           "operation": "multiply_total",
           "value": 0.15
         }
@@ -128,7 +128,7 @@
       "modifiers": [
         {
           "name": "delver_3_speed",
-          "attribute": "minecraft:player.block_break_speed",
+          "attribute": "minecraft:block_break_speed",
           "operation": "multiply_total",
           "value": 0.15
         },
@@ -145,7 +145,7 @@
       "modifiers": [
         {
           "name": "delver_4_luck",
-          "attribute": "minecraft:generic.luck",
+          "attribute": "minecraft:luck",
           "operation": "addition",
           "value": 1
         }
@@ -162,13 +162,13 @@
       "modifiers": [
         {
           "name": "delver_5_efficiency",
-          "attribute": "minecraft:player.mining_efficiency",
+          "attribute": "minecraft:mining_efficiency",
           "operation": "addition",
           "value": 3
         },
         {
           "name": "delver_5_fall",
-          "attribute": "minecraft:generic.safe_fall_distance",
+          "attribute": "minecraft:safe_fall_distance",
           "operation": "addition",
           "value": 3
         }

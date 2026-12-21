@@ -21,9 +21,9 @@ import net.minecraft.world.item.crafting.Ingredient;
  *
  * <pre>{@code
  * { "name": "hallmarked.inlay.quartz_honed", "group": "edge",
- *   "template": { "item": "hallmarked:smiths_stamp" },          // optional, defaults to the Smith's Stamp
- *   "material": { "tag": "c:gems/quartz" },
- *   "tool": { "modifiers": [ { "name": "quartz_honed_damage", "attribute": "minecraft:generic.attack_damage",
+ *   "template": "hallmarked:smiths_stamp",          // optional, defaults to the Smith's Stamp
+ *   "material": "#c:gems/quartz",
+ *   "tool": { "modifiers": [ { "name": "quartz_honed_damage", "attribute": "minecraft:attack_damage",
  *                              "operation": "multiply_total", "value": 0.06 } ] },
  *   "enchantments": { "minecraft:fortune": 1 } }                 // virtual levels, optional
  * }</pre>
@@ -51,9 +51,9 @@ public record Inlay(String name, String group, Ingredient template, Ingredient m
         com.kragnoth.hallmarked.grade.Strict.warnUnknownKeys(id, json,
                 com.kragnoth.hallmarked.grade.Strict.withSections("name", "group", "template", "material", "enchantments"), "Inlay");
 
-        JsonElement tmpl = json.has("template") ? json.get("template") : itemJson(DEFAULT_TEMPLATE.toString());
-        Ingredient template = Ingredient.CODEC.parse(com.kragnoth.hallmarked.compat.HMCodecs.JSON_OPS, tmpl).getOrThrow(IllegalArgumentException::new);
-        Ingredient material = Ingredient.CODEC.parse(com.kragnoth.hallmarked.compat.HMCodecs.JSON_OPS, json.get("material")).getOrThrow(IllegalArgumentException::new);
+        JsonElement tmpl = json.has("template") ? json.get("template") : new com.google.gson.JsonPrimitive(DEFAULT_TEMPLATE.toString());
+        Ingredient template = Ingredient.CODEC.parse(com.kragnoth.hallmarked.compat.HMCodecs.jsonOps(), tmpl).getOrThrow(IllegalArgumentException::new);
+        Ingredient material = Ingredient.CODEC.parse(com.kragnoth.hallmarked.compat.HMCodecs.jsonOps(), json.get("material")).getOrThrow(IllegalArgumentException::new);
 
         Map<Category, List<Affix.Mod>> sections = new EnumMap<>(Category.class);
         for (Category c : Category.values()) {
@@ -83,12 +83,6 @@ public record Inlay(String name, String group, Ingredient template, Ingredient m
         JsonObject source = json.deepCopy();
         source.addProperty("name", name);
         return new Inlay(name, group, template, material, sections, Map.copyOf(ench), source);
-    }
-
-    private static JsonObject itemJson(String id) {
-        JsonObject o = new JsonObject();
-        o.addProperty("item", id);
-        return o;
     }
 
     /** Copper: the colour of an item name that carries inlays, and of the tooltip section. */

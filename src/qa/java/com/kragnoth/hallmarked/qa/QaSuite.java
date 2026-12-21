@@ -219,6 +219,29 @@ final class QaSuite {
         info("data", "grades=" + Grading.GRADES.all().size() + " affixes=" + Grading.AFFIXES.all().size()
                 + " uniques=" + Grading.UNIQUES.all().size() + " fusions=" + Grading.FUSIONS.all().size()
                 + " sets=" + Sets.STORE.all().size() + " parcels=" + Parcel.STORE.all().size());
+        info("data", "inlays=" + com.kragnoth.hallmarked.inlay.Inlays.STORE.all().size());
+        for (Identifier id : server.getResourceManager().listResources("inlays", id -> id.getPath().endsWith(".json")).keySet()) {
+            String name = id.getNamespace() + ".inlay." + id.getPath().substring("inlays/".length(), id.getPath().length() - ".json".length());
+            var inlay = com.kragnoth.hallmarked.inlay.Inlays.STORE.get(name);
+            if (inlay == null) bug("data", "inlay didn't load: " + id);
+            else if (inlay.material().items().findAny().isEmpty()) bug("data", "inlay has no material: " + id);
+        }
+        // a renamed vanilla attribute drops the entry (affixes...) or silently loses the bonus (qualities)
+        var attribute = java.util.regex.Pattern.compile("\"(?:attribute|from|to)\"\\s*:\\s*\"(minecraft:[^\"]+)\"");
+        for (String folder : List.of("affixes", "cantrips", "inlays", "qualities", "quality_conversions", "sets", "uniques", "workmanship")) {
+            server.getResourceManager().listResources(folder, id -> id.getPath().endsWith(".json")).forEach((id, res) -> {
+                try (var in = res.openAsReader()) {
+                    var m = attribute.matcher(in.lines().collect(java.util.stream.Collectors.joining("\n")));
+                    while (m.find()) {
+                        if (!net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.containsKey(Identifier.parse(m.group(1)))) {
+                            bug("data", folder + " names an attribute that doesn't exist: " + m.group(1));
+                        }
+                    }
+                } catch (java.io.IOException e) {
+                    bug("data", "can't read " + id);
+                }
+            });
+        }
         Map<String, Integer> byNs = new TreeMap<>();
         for (Affix a : Grading.AFFIXES.all()) byNs.merge(a.name().contains(".affix.") ? a.name().substring(0, a.name().indexOf(".affix.")) : "?", 1, Integer::sum);
         info("data", "affix namespaces " + byNs);

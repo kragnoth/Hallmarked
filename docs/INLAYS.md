@@ -70,8 +70,8 @@ too strong.
 `data/<ns>/inlays/<id>.json`
 ```json
 { "name": "hallmarked.inlay.quartz_honed", "group": "edge",
-  "template": { "item": "hallmarked:smiths_stamp" },
-  "material": { "tag": "c:gems/quartz" },
+  "template": "hallmarked:smiths_stamp",
+  "material": "#c:gems/quartz",
   "tool": { "modifiers": [] },
   "enchantments": { "minecraft:sharpness": 1 } }
 ```

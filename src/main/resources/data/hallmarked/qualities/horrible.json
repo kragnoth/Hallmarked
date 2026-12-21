@@ -11,7 +11,7 @@
       },
       {
         "name": "horrible_attack_damage",
-        "attribute": "minecraft:generic.attack_damage",
+        "attribute": "minecraft:attack_damage",
         "operation": "multiply_total",
         "value": -0.05
       }

@@ -1,7 +1,7 @@
 {
   "name": "hallmarked.cantrip.steadfast",
   "group": "knockback_resistance",
-  "attribute": "minecraft:generic.knockback_resistance",
+  "attribute": "minecraft:knockback_resistance",
   "operation": "addition",
   "values": [
     0.05,

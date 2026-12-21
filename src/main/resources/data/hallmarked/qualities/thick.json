@@ -5,13 +5,13 @@
     "modifiers": [
       {
         "name": "thick_shield_movement_speed",
-        "attribute": "minecraft:generic.movement_speed",
+        "attribute": "minecraft:movement_speed",
         "operation": "multiply_total",
         "value": -0.05
       },
       {
         "name": "thick_shield_armor",
-        "attribute": "minecraft:generic.armor",
+        "attribute": "minecraft:armor",
         "operation": "addition",
         "value": 0.5
       }
@@ -21,13 +21,13 @@
     "modifiers": [
       {
         "name": "thick_movement_speed",
-        "attribute": "minecraft:generic.movement_speed",
+        "attribute": "minecraft:movement_speed",
         "operation": "multiply_total",
         "value": -0.05
       },
       {
         "name": "thick_armor",
-        "attribute": "minecraft:generic.armor",
+        "attribute": "minecraft:armor",
         "operation": "addition",
         "value": 0.5
       }

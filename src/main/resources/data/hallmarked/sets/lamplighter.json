@@ -22,7 +22,7 @@
       "modifiers": [
         {
           "name": "lamp_hat_reach",
-          "attribute": "minecraft:player.entity_interaction_range",
+          "attribute": "minecraft:entity_interaction_range",
           "operation": "addition",
           "value": 0.5
         }
@@ -43,7 +43,7 @@
       "modifiers": [
         {
           "name": "lamp_coat_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 2
         }
@@ -65,7 +65,7 @@
       "modifiers": [
         {
           "name": "lamp_trousers_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.03
         }
@@ -86,7 +86,7 @@
       "modifiers": [
         {
           "name": "lamp_boots_fall",
-          "attribute": "minecraft:generic.safe_fall_distance",
+          "attribute": "minecraft:safe_fall_distance",
           "operation": "addition",
           "value": 1
         }
@@ -99,13 +99,13 @@
       "modifiers": [
         {
           "name": "lamp_signet_luck",
-          "attribute": "minecraft:generic.luck",
+          "attribute": "minecraft:luck",
           "operation": "addition",
           "value": 0.5
         },
         {
           "name": "lamp_signet_damage",
-          "attribute": "minecraft:generic.attack_damage",
+          "attribute": "minecraft:attack_damage",
           "operation": "multiply_total",
           "value": 0.05
         }
@@ -140,13 +140,13 @@
       "modifiers": [
         {
           "name": "lamp_4_health",
-          "attribute": "minecraft:generic.max_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
           "value": 2
         },
         {
           "name": "lamp_4_speed",
-          "attribute": "minecraft:generic.movement_speed",
+          "attribute": "minecraft:movement_speed",
           "operation": "multiply_total",
           "value": 0.05
         }

@@ -48,7 +48,7 @@ Files live at `data/<namespace>/qualities/<id>.json` and are loaded from every n
 {
   "name": "quality_equipment.quality.sharp",
   "color_code": "§9",
-  "tool":   { "modifiers": [ { "name": "sharp_attack_damage", "attribute": "minecraft:generic.attack_damage", "operation": "multiply_total", "value": 0.1 } ] },
+  "tool":   { "modifiers": [ { "name": "sharp_attack_damage", "attribute": "minecraft:attack_damage", "operation": "multiply_total", "value": 0.1 } ] },
   "bow":    { "modifiers": [ ... ] },
   "shield": { "modifiers": [ ... ] },
   "armor":  { "modifiers": [ ... ] },

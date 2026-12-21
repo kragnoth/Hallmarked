@@ -6,7 +6,7 @@
     "modifiers": [
       {
         "name": "tide_etched_oxygen",
-        "attribute": "minecraft:generic.oxygen_bonus",
+        "attribute": "minecraft:oxygen_bonus",
         "operation": "addition",
         "value": 1
       }
@@ -16,7 +16,7 @@
     "modifiers": [
       {
         "name": "tide_etched_swim",
-        "attribute": "minecraft:generic.water_movement_efficiency",
+        "attribute": "minecraft:water_movement_efficiency",
         "operation": "addition",
         "value": 0.15
       }

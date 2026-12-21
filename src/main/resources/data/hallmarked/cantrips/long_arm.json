@@ -1,7 +1,7 @@
 {
   "name": "hallmarked.cantrip.long_arm",
   "group": "block_reach",
-  "attribute": "minecraft:player.block_interaction_range",
+  "attribute": "minecraft:block_interaction_range",
   "operation": "addition",
   "values": [
     0.25,

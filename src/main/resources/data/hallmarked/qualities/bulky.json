@@ -5,13 +5,13 @@
     "modifiers": [
       {
         "name": "bulky_dig_speed",
-        "attribute": "minecraft:player.block_break_speed",
+        "attribute": "minecraft:block_break_speed",
         "operation": "multiply_total",
         "value": -0.15
       },
       {
         "name": "bulky_attack_speed",
-        "attribute": "minecraft:generic.attack_speed",
+        "attribute": "minecraft:attack_speed",
         "operation": "multiply_total",
         "value": -0.15
       }

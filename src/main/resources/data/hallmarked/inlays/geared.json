@@ -6,7 +6,7 @@
     "modifiers": [
       {
         "name": "geared_dig_speed",
-        "attribute": "minecraft:player.block_break_speed",
+        "attribute": "minecraft:block_break_speed",
         "operation": "multiply_total",
         "value": 0.08
       }

@@ -23,8 +23,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <pre>{@code
  * { "name": "hallmarked.unique.lamplighters_hook", "lore": "hallmarked.unique.lamplighters_hook.lore",
- *   "items": { "item": "minecraft:iron_sword" }, "chance": { "loot": 0.01, "mob": 0.002 },
- *   "tool": { "modifiers": [ { "name": "lamplighter_damage", "attribute": "minecraft:generic.attack_damage",
+ *   "items": "minecraft:iron_sword", "chance": { "loot": 0.01, "mob": 0.002 },
+ *   "tool": { "modifiers": [ { "name": "lamplighter_damage", "attribute": "minecraft:attack_damage",
  *                              "operation": "multiply_total", "value": 0.12 } ] },
  *   "enchantments": { "minecraft:looting": 1 } }
  * }</pre>
@@ -50,7 +50,7 @@ public record Unique(String name, @Nullable String lore, Ingredient items, Map<S
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".unique." + id.getPath().replace('/', '.'));
         Strict.warnUnknownKeys(id, json, Strict.withSections("name", "lore", "items", "chance", "enchantments"), "Unique");
         String lore = json.has("lore") ? GsonHelper.getAsString(json, "lore") : null;
-        Ingredient items = Ingredient.CODEC.parse(com.kragnoth.hallmarked.compat.HMCodecs.JSON_OPS, json.get("items")).getOrThrow(IllegalArgumentException::new);
+        Ingredient items = Ingredient.CODEC.parse(com.kragnoth.hallmarked.compat.HMCodecs.jsonOps(), json.get("items")).getOrThrow(IllegalArgumentException::new);
 
         Map<String, Double> chance = new HashMap<>();
         for (var e : GsonHelper.getAsJsonObject(json, "chance", new JsonObject()).entrySet()) {

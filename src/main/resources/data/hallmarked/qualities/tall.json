@@ -5,7 +5,7 @@
     "modifiers": [
       {
         "name": "tall_step_height",
-        "attribute": "minecraft:generic.step_height",
+        "attribute": "minecraft:step_height",
         "operation": "addition",
         "value": 0.5
       }
