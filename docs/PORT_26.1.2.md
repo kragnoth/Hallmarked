@@ -1,6 +1,6 @@
 # Port to Minecraft 26.1.2 (branch `26.1.2`)
 
-From the 1.21.1 version (`main`, mod 1.23.5). Not compiled or tested in game yet. Same behaviour and data; what had to
+From the 1.21.1 version (`main`, mod 1.23.5). Same behaviour and data; what had to
 change for 26.1.2 / NeoForge 26.1.2.130:
 
 **Build:** Java 25, Gradle 9.2.1, ModDevGradle 2.0.150, no Parchment (26.1 is unobfuscated), Curios 15.0.0+26.1.2,
@@ -34,8 +34,7 @@ RenderNameTagEvent.CanRender.
 **Blocks / items:** registered with NeoForge's `registerBlock` / `registerItem` (26.1 needs the registry id inside the
 properties); block-entity contents drop from `preRemoveSideEffects`; NBT through ValueInput / ValueOutput.
 
-**Not ported yet:** the QA harness (`src/qa`, `qaServer` run): its villager-trade checks used the removed trade table
-and several test helpers changed API. `./gradlew build` doesn't compile it.
+**QA harness:** ported in the native pass below. `./gradlew build` doesn't compile it; run it with `./gradlew runQaServer`.
 
 ## Native pass (after the straight port)
 

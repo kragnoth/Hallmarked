@@ -138,12 +138,7 @@
           "texture": "#face"
         },
         "up": {
-          "uv": [
-            0,
-            2,
-            16,
-            14
-          ],
+          "uv": [3, 0, 13, 16],
           "texture": "#top",
           "rotation": 90
         },

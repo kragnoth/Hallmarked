@@ -37,7 +37,7 @@ It was built for the **Gearwright's Hollow** modpack.
   - Hand-written **Uniques** carry lore.
   - Gamble a piece at the **Ashen Altar**: it may ascend, gain a forbidden affix, or be marred, and is locked either way.
   - Deeper, farther and stranger places roll better, early chests roll worse, and crude materials (wood, leather,
-    stone, chainmail) are capped unless they turn up somewhere special, while gold takes a mark best.
+    stone, copper, chainmail) are capped unless they turn up somewhere special, while gold takes a mark best.
 
   See [docs/LOOT_LOOP.md](docs/LOOT_LOOP.md).
 - **Procs:** Bleeding, Staggering, Leeching, of Embers, Cleaving, of Reprisal and of the Reaper put combat effects
@@ -79,7 +79,7 @@ Qualities are JSON files at `data/<namespace>/qualities/*.json`. A file whose `n
   "color": "blue",
   "weight": 1,
   "tool": { "modifiers": [
-    { "name": "keen_attack_damage", "attribute": "minecraft:generic.attack_damage", "operation": "multiply_total", "value": 0.1 }
+    { "name": "keen_attack_damage", "attribute": "minecraft:attack_damage", "operation": "multiply_total", "value": 0.1 }
   ]}
 }
 ```
@@ -102,7 +102,7 @@ marked *(suited to this tool)* in the tooltip. Axes, bows, armor and baubles are
 | digger | reach | block reach |
 
 ```json
-{ "role": "weapon", "from": "minecraft:player.block_break_speed", "to": "minecraft:generic.attack_damage",
+{ "role": "weapon", "from": "minecraft:block_break_speed", "to": "minecraft:attack_damage",
   "scale": 0.75, "operation": "multiply_total", "convert_negative": false }
 ```
 
@@ -126,7 +126,7 @@ materials are recipes; both sync to clients, unlike the config.
 - `MaxDamageResistance`
 
 ## Building
-Run `./gradlew build`. This needs JDK 21.
+Run `./gradlew build`. This needs JDK 25.
 
 ## Acknowledgements
 Hallmarked stands on other people's ideas. No code from any of these projects is included; thanks to:

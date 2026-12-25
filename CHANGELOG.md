@@ -1,0 +1,31 @@
+# Changelog
+
+## 1.24.0 for Minecraft 26.1.2
+
+The first Hallmarked release for Minecraft 26.1.2. It has the same features as the 1.21.1 version. Requires NeoForge
+26.1.2.130 or newer; Curios 15+ and JEI 29+ are optional.
+
+**Back up your world before upgrading from 1.21.1, and empty your Assay Anvils first: items left inside one are lost.**
+
+### New in this version
+- Spears count as weapons and can be graded, marked and inlaid.
+- Copper tools and armor are in the Plain material tier, with stone and chainmail.
+- The Mountebank's trades are now ordinary villager trade data, so datapacks can change them. See `docs/GAMBLING.md`.
+
+### Fixed
+- `/hallmarked tiers export` writes a suggested datapack in the 26.1.2 format.
+- `/hallmarked defaults rebuild world` no longer ends in an error on dedicated servers, and it updates the `pack.mcmeta`
+  of a defaults pack written on 1.21.1.
+- On a dedicated server, one entry a client can't read no longer stops the rest of Hallmarked's data from syncing, and
+  an inlay or unique that uses a tag added in the same `/reload` now reaches players without a relog.
+
+### For pack makers
+- Vanilla attribute names lost their prefix: `minecraft:generic.attack_damage` is now `minecraft:attack_damage`, and
+  `minecraft:player.block_break_speed` is now `minecraft:block_break_speed`. Affixes, cantrips, workmanship stats and
+  conversions using the old names are skipped; other entries lose that stat.
+- Ingredients are plain strings: `"minecraft:string"` for an item, `"#c:gems/quartz"` for a tag.
+- Loot modifiers load on their own; `global_loot_modifiers.json` is no longer used.
+- Parcel files only describe contents. `level`, `weight`, `price`, `second_cost`, `max_uses`, `xp`, `currency` and
+  `always` are ignored there: set them in the villager trade files.
+- Defaults written by `/hallmarked defaults rebuild` on 1.21.1 use the old formats. Run the command again on 26.1.2 and
+  redo your edits; your old files are backed up first.

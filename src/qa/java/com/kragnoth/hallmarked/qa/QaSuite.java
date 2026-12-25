@@ -163,6 +163,7 @@ final class QaSuite {
                 guard("sets", "set tests", this::setTests);
                 guard("smithing", "smithing", this::smithingTest);
                 guard("coffer", "coffer tests", this::cofferTests);
+                guard("anvil", "assay anvil", this::anvilTests);
                 guard("sell", "sell/trade-in", this::sellTests);
                 guard("gamble", "gamble", this::gambleTests);
                 guard("trades", "villager trades", this::tradeTests);
@@ -192,6 +193,12 @@ final class QaSuite {
                     String pack = repo.getAvailableIds().stream().filter(s -> s.contains("qa_broken")).findFirst().orElse(null);
                     if (pack == null) { warn("reload", "qa_broken pack not found: " + repo.getAvailableIds()); return; }
                     if (!ids.contains(pack)) ids.add(pack);
+                    String defaults = repo.getAvailableIds().stream().filter(s -> s.contains("hallmarked_defaults")).findFirst().orElse(null);
+                    if (defaults == null) bug("reload", "the rebuilt defaults pack isn't recognised as a datapack");
+                    else {
+                        if (!repo.getPack(defaults).getCompatibility().isCompatible()) bug("reload", "the rebuilt defaults pack is marked incompatible");
+                        if (!ids.contains(defaults)) ids.add(defaults);
+                    }
                     snapshotCounts("before broken pack");
                     reload = server.reloadResources(ids);
                 });
@@ -233,6 +240,10 @@ final class QaSuite {
             var inlay = com.kragnoth.hallmarked.inlay.Inlays.STORE.get(name);
             if (inlay == null) bug("data", "inlay didn't load: " + id);
             else if (inlay.material().items().findAny().isEmpty()) bug("data", "inlay has no material: " + id);
+        }
+        for (Item i : List.of(Items.COPPER_SWORD, Items.COPPER_PICKAXE, Items.COPPER_CHESTPLATE, Items.STONE_SWORD, Items.CHAINMAIL_CHESTPLATE)) {
+            var tier = com.kragnoth.hallmarked.tier.ItemTier.of(new ItemStack(i));
+            if (tier == null || !tier.name().equals("hallmarked.tier.plain")) bug("data", id(i) + " should be plain tier, is " + (tier == null ? "uncapped" : tier.name()));
         }
         // a renamed vanilla attribute drops the entry (affixes...) or silently loses the bonus (qualities)
         var attribute = java.util.regex.Pattern.compile("\"(?:attribute|from|to)\"\\s*:\\s*\"(minecraft:[^\"]+)\"");
@@ -634,6 +645,88 @@ final class QaSuite {
         p.setShiftKeyDown(false);
         p.gameMode.useItemOn(p, level, p.getMainHandItem(), InteractionHand.MAIN_HAND, hit(at.below(), Direction.UP));
         return at;
+    }
+
+    /** Assay Anvil on the transfer API: pipes, menu, reforge, appraise, save / load, comparator, break. */
+    private void anvilTests() {
+        BlockPos pos = base.offset(-6, 0, -6);
+        level.setBlock(pos, HMRegistries.ASSAY_ANVIL.get().defaultBlockState(), 3);
+        BlockState st = level.getBlockState(pos);
+        if (!(level.getBlockEntity(pos) instanceof com.kragnoth.hallmarked.block.AssayAnvilBlockEntity be)) { bug("anvil", "no block entity"); return; }
+        for (var b : List.of(HMRegistries.ASSAY_ANVIL.get(), HMRegistries.ASHEN_ALTAR.get()))
+            if (!new ItemStack(Items.IRON_PICKAXE).isCorrectToolForDrops(b.defaultBlockState())) bug("anvil", "an iron pickaxe can't harvest " + b);
+        if (be.comparatorSignal() != 0) bug("anvil", "empty anvil gives signal " + be.comparatorSignal());
+
+        // automation: in, never out
+        var cap = level.getCapability(Capabilities.Item.BLOCK, pos, Direction.UP);
+        if (cap == null) { bug("anvil", "no item capability"); return; }
+        var iron = net.neoforged.neoforge.transfer.item.ItemResource.of(Items.IRON_INGOT);
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            if (cap.insert(1, iron, 10, tx) != 10) bug("anvil", "pipe couldn't insert material");
+        }
+        if (!be.items().stack(1).isEmpty()) bug("anvil", "an uncommitted insert stuck");
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            cap.insert(1, iron, 10, tx);
+            tx.commit();
+        }
+        if (be.items().stack(1).getCount() != 10) bug("anvil", "after a pipe insert the slot holds " + be.items().stack(1));
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            if (cap.extract(iron, 1, tx) != 0 || cap.extract(1, iron, 1, tx) != 0) bug("anvil", "a pipe can extract");
+        }
+
+        // menu: shift-click in and out, no loss or duplication
+        alice.getInventory().clearContent();
+        var menu = new com.kragnoth.hallmarked.menu.AssayAnvilMenu(3, alice.getInventory(), be);
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        Grading.grade(sword, "crafted", 0, random, new Grading.Context(alice, level, Vec3.atCenterOf(base)));
+        sword.set(HMRegistries.QUALITY.get(), "hallmarked.quality.keen");
+        alice.getInventory().setItem(9, sword.copy());
+        alice.getInventory().setItem(10, new ItemStack(Items.IRON_INGOT, 60));
+        menu.quickMoveStack(alice, 2);
+        menu.quickMoveStack(alice, 3);
+        if (!alice.getInventory().getItem(9).isEmpty() || !ItemStack.matches(menu.equipment(), sword)) bug("anvil", "shift-click equipment: slot " + menu.equipment());
+        if (be.items().stack(1).getCount() != 64 || alice.getInventory().countItem(Items.IRON_INGOT) != 6)
+            bug("anvil", "shift-click material: slot " + be.items().stack(1).getCount() + " + inventory " + alice.getInventory().countItem(Items.IRON_INGOT) + ", expected 64 + 6");
+        if (be.comparatorSignal() != 15) bug("anvil", "full anvil gives signal " + be.comparatorSignal());
+        menu.broadcastChanges();
+        if (menu.action() != com.kragnoth.hallmarked.menu.AssayAnvilMenu.ACTION_REFORGE) bug("anvil", "can't reforge an iron sword with iron: action " + menu.action());
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < 20; i++) { menu.tryReforge(alice); seen.add(menu.equipment().get(HMRegistries.QUALITY.get())); }
+        if (be.items().stack(1).getCount() != 44) bug("anvil", "20 reforges left " + be.items().stack(1).getCount() + " of 64 ingots");
+        if (seen.size() < 3) bug("anvil", "20 reforges gave only " + seen);
+        if (!java.util.Objects.equals(Grading.dataOf(menu.equipment()), Grading.dataOf(sword))) bug("anvil", "reforging changed the grade");
+
+        // appraisal is free
+        ItemStack sealed = menu.equipment().copy();
+        sealed.set(HMRegistries.UNAPPRAISED.get(), true);
+        be.items().setStack(0, sealed);
+        menu.broadcastChanges();
+        if (menu.action() != com.kragnoth.hallmarked.menu.AssayAnvilMenu.ACTION_APPRAISE) bug("anvil", "unappraised: action " + menu.action());
+        menu.tryReforge(alice);
+        if (Grading.isUnappraised(menu.equipment()) || be.items().stack(1).getCount() != 44) bug("anvil", "appraising failed or cost material");
+
+        // save / load, and what the renderer gets
+        ItemStack inside = be.items().stack(0);
+        var copy = new com.kragnoth.hallmarked.block.AssayAnvilBlockEntity(pos, st);
+        copy.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, access, be.saveWithoutMetadata(access)));
+        if (!ItemStack.matches(copy.items().stack(0), inside) || copy.items().stack(1).getCount() != 44) bug("anvil", "contents changed through save / load");
+
+        // out again, then break it
+        menu.quickMoveStack(alice, 0);
+        if (!menu.equipment().isEmpty() || alice.getInventory().countItem(Items.IRON_SWORD) != 1) bug("anvil", "shift-click out lost or duplicated the sword");
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3)).forEach(ItemEntity::discard);
+        alice.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        alice.gameMode.destroyBlock(pos);
+        int ingots = 0, anvils = 0;
+        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3))) {
+            if (e.getItem().is(Items.IRON_INGOT)) ingots += e.getItem().getCount();
+            if (e.getItem().is(HMRegistries.ASSAY_ANVIL_ITEM.get())) anvils += e.getItem().getCount();
+            e.discard();
+        }
+        if (ingots != 44 || anvils != 1) bug("anvil", "breaking dropped " + ingots + " ingots and " + anvils + " anvils, expected 44 and 1");
+        if (menu.stillValid(alice)) bug("anvil", "menu still valid after the anvil broke");
+        info("anvil", "pipes, menu, " + seen.size() + " qualities from 20 reforges, appraise, save/load and break checked");
+        alice.getInventory().clearContent();
     }
 
     private void cofferTests() {
@@ -1525,6 +1618,19 @@ final class QaSuite {
             }
         }
         info("cmd", cmds.size() * 2 + " executions: " + ok + " ran, " + syntax + " syntax errors; slowest " + worst / 1_000_000 + " ms: " + worstCmd);
+        guard("cmd", "exported pack.mcmeta", () -> {
+            try (var walk = Files.walk(FMLPaths.GAMEDIR.get().resolve("hallmarked_exports"))) {
+                for (Path f : walk.filter(x -> x.endsWith("pack.mcmeta")).toList())
+                    if (!Files.readString(f).contains("min_format")) bug("cmd", "tiers export wrote a pre-26.1 pack.mcmeta");
+            } catch (java.io.IOException ex) { throw new RuntimeException(ex); }
+        });
+        guard("cmd", "defaults rebuild world", () -> {
+            try {
+                int n = d.execute("hallmarked defaults rebuild world", console);
+                info("cmd", "defaults rebuild world wrote " + n + " files");
+                if (n < 300) bug("cmd", "defaults rebuild world wrote only " + n + " files");
+            } catch (CommandSyntaxException ex) { throw new RuntimeException(ex); }
+        });
         // clean up barrels/mobs spawned
         for (var e : level.getEntitiesOfClass(Mob.class, new AABB(base).inflate(40))) e.discard();
     }
@@ -1540,6 +1646,18 @@ final class QaSuite {
         if (!back.equals(p)) bug("net", "sync payload round trip differs");
         info("net", "sync payload " + size + " bytes (" + String.format("%.1f", size / 1024.0) + " KiB)");
         if (size > 1_048_576) warn("net", "sync payload over 1 MiB");
+        // what a remote client does with it: everything parses again, and one unreadable entry costs only itself
+        var store = com.kragnoth.hallmarked.inlay.Inlays.STORE;
+        int inlays = store.all().size(), uniques = Grading.UNIQUES.all().size();
+        List<String> wire = new ArrayList<>(p.inlays());
+        wire.add(0, "{\"name\":\"qa.bad\",\"material\":\"#qa:no_such_tag\",\"tool\":{\"modifiers\":[]}}");
+        store.fromWire(wire);
+        Grading.UNIQUES.fromWire(p.uniques());
+        store.reparseWire();
+        if (store.get("qa.bad") != null) info("net", "an unknown tag parses on the client");
+        else if (store.all().size() != inlays) bug("net", "client keeps " + store.all().size() + " of " + inlays + " synced inlays");
+        if (Grading.UNIQUES.all().size() != uniques) bug("net", "client keeps " + Grading.UNIQUES.all().size() + " of " + uniques + " synced uniques");
+        store.fromWire(p.inlays());
     }
 
     // ---- performance ------------------------------------------------------------------------------

@@ -95,7 +95,9 @@ final class TierCommands {
             Path tags = pack.resolve("data/hallmarked/tags/item/tier");
             Files.createDirectories(tags);
             JsonObject meta = new JsonObject(), packInfo = new JsonObject();
-            packInfo.addProperty("pack_format", 48);
+            int fmt = HallmarkedCommands.dataPackFormat();
+            packInfo.addProperty("min_format", fmt);
+            packInfo.addProperty("max_format", fmt);
             packInfo.addProperty("description", "Hallmarked tier suggestions " + stamp + " (review before use)");
             meta.add("pack", packInfo);
             Files.writeString(pack.resolve("pack.mcmeta"), GSON.toJson(meta), StandardCharsets.UTF_8);

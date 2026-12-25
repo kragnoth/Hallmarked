@@ -31,6 +31,8 @@ public final class DataStore<T> {
     private final Function<T, String> nameOf;
     private final Function<T, JsonObject> sourceOf;
     private volatile Map<String, T> byName = Map.of();
+    /** What a remote server last sent (client only; null once this side loads its own data): see {@link #reparseWire}. */
+    @Nullable private volatile List<String> wire;
     /** Bumped whenever any store's contents change (reload or sync); lets derived caches know they are stale. */
     private static final java.util.concurrent.atomic.AtomicInteger GENERATION = new java.util.concurrent.atomic.AtomicInteger();
 
@@ -100,6 +102,7 @@ public final class DataStore<T> {
                     }
                 }
                 loaded.removeIf(t -> disabled.contains(nameOf.apply(t)));
+                wire = null;
                 set(loaded);
                 Hallmarked.LOG.info("Loaded {} {}{}", byName.size(), folder,
                         skippedForMods > 0 ? " (" + skippedForMods + " skipped: required mods not installed)" : "");
@@ -121,9 +124,26 @@ public final class DataStore<T> {
         return out;
     }
 
+    /** Replaces the contents with what the server sent. A bad entry is skipped, so it can't cost the client the rest. */
     public void fromWire(List<String> jsons) {
+        wire = jsons;
         List<T> list = new ArrayList<>();
-        for (String s : jsons) list.add(parser.apply(Hallmarked.id("synced"), GSON.fromJson(s, JsonObject.class)));
+        for (String s : jsons) {
+            try {
+                list.add(parser.apply(Hallmarked.id("synced"), GSON.fromJson(s, JsonObject.class)));
+            } catch (RuntimeException ex) {
+                Hallmarked.LOG.warn("Couldn't read a synced {} entry: {}", folder, ex.getMessage());
+            }
+        }
         set(list);
+    }
+
+    /**
+     * Reads the synced entries again. On /reload the server sends this data before its tags, so an ingredient naming a
+     * tag that is new in that reload only resolves once the tags have arrived.
+     */
+    public void reparseWire() {
+        List<String> w = wire;
+        if (w != null) fromWire(w);
     }
 }

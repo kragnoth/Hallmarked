@@ -101,10 +101,18 @@ public final class HallmarkedCommands {
             // 3. A world datapack needs a pack.mcmeta to be picked up.
             if (target == Target.WORLD) {
                 Path meta = packRoot.resolve("pack.mcmeta");
-                if (!Files.exists(meta)) {
+                // one written on 1.21.1 only has pack_format, which marks the pack as made for an older version
+                boolean old = Files.exists(meta) && !Files.readString(meta, StandardCharsets.UTF_8).contains("\"min_format\"");
+                if (old) {
+                    Path saved = backupRoot.getParent().getParent().resolve("pack.mcmeta");
+                    Files.createDirectories(saved.getParent());
+                    Files.copy(meta, saved);
+                    backedUp++;
+                }
+                if (old || !Files.exists(meta)) {
                     Files.createDirectories(packRoot);
                     // 26.1: pack_format alone is gone for new packs; declare min/max_format from the running game.
-                    int fmt = net.minecraft.SharedConstants.getCurrentVersion().packVersion(net.minecraft.server.packs.PackType.SERVER_DATA).major();
+                    int fmt = dataPackFormat();
                     Files.writeString(meta, """
                             {
                               "pack": {
@@ -119,19 +127,30 @@ public final class HallmarkedCommands {
         } catch (IOException e) {
             Hallmarked.LOG.error("Rebuilding Hallmarked defaults failed", e);
             src.sendFailure(Component.literal("Hallmarked: rebuild failed (" + e.getMessage() + "). "
-                    + (backedUp > 0 ? "Your previous files are backed up in " + gameDir.relativize(backupRoot.getParent().getParent()) : "")));
+                    + (backedUp > 0 ? "Your previous files are backed up in " + shown(gameDir, backupRoot.getParent().getParent()) : "")));
             return 0;
         }
 
         final int w = written, b = backedUp;
         src.sendSuccess(() -> Component.literal("Hallmarked: wrote " + w + " default files to "
-                + gameDir.relativize(nsRoot) + "."), true);
+                + shown(gameDir, nsRoot) + "."), true);
         if (b > 0) {
             src.sendSuccess(() -> Component.literal("Backed up " + b + " existing files to "
-                    + gameDir.relativize(backupRoot.getParent().getParent()) + "."), true);
+                    + shown(gameDir, backupRoot.getParent().getParent()) + "."), true);
         }
         src.sendSuccess(() -> Component.literal("Run /reload to apply."), true);
         return w;
+    }
+
+    /** {@code path} relative to the game folder for messages. A dedicated server's world path is relative, the game folder's isn't. */
+    private static Path shown(Path gameDir, Path path) {
+        Path root = gameDir.toAbsolutePath().normalize(), full = path.toAbsolutePath().normalize();
+        return full.startsWith(root) ? root.relativize(full) : full;
+    }
+
+    /** The running game's data pack format, for the pack.mcmeta files the commands write (26.1 wants min/max_format). */
+    static int dataPackFormat() {
+        return net.minecraft.SharedConstants.getCurrentVersion().packVersion(net.minecraft.server.packs.PackType.SERVER_DATA).major();
     }
 
     /** 26.1.2: IModFile.findResource is gone; find data/<modid> in the mod's content roots (a dev folder or the jar). */

@@ -188,6 +188,10 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onTagsUpdated(TagsUpdatedEvent event) {
         com.kragnoth.hallmarked.quality.Equipment.clearCache();
+        if (event instanceof TagsUpdatedEvent.ClientPacketReceived) { // no-ops unless a remote server sent the data
+            com.kragnoth.hallmarked.inlay.Inlays.STORE.reparseWire();
+            Grading.UNIQUES.reparseWire();
+        }
     }
 
     private static void scanInventory(ServerPlayer player) {

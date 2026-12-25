@@ -4,16 +4,17 @@ The native pass is done (see "Done" below). What's left needs a decision or an i
 
 ## Needs in-game testing
 
-- [ ] Assay Anvil: inventory, hopper/pipe insert (no extract), comparator signal, drops on break, renderer items.
+- [ ] Assay Anvil: how the items on it render. (Inventory, pipe insert, comparator, reforge and break: covered by QA.)
       Anvils placed in 1.21.1 worlds lose their contents on upgrade (the storage format changed to the transfer API's).
 - [ ] JEI: reforge + inlay pages, Assay Anvil / smithing table shown as crafting stations.
 - [ ] Smithing inlays: template/base/addition slots accept the right items, also after `/reload`.
 - [ ] Spears are graded as weapons.
-- [ ] `/hallmarked defaults rebuild world` (and `kubejs`): from the built jar, and the generated `pack.mcmeta` loads.
+- [x] `/hallmarked defaults rebuild world` (and `kubejs`): from the built jar, and the generated `pack.mcmeta` loads.
 - [ ] Loot beams and Assay Anvil renderer visuals.
 - [ ] Mountebank trades (now data): each level offers its trades; Apprentice always has the Sworn Parcel + an
       Arms/Harness bundle; Novice buys scrap. Watch the log on world load for `villager_trade` / `trade_set` errors.
-- [ ] QA harness: `./gradlew runQaServer` (now compiles; trade tests sample the trade-set data).
+- [x] QA harness: `./gradlew runQaServer`: 0 bugs for 1.24.0. Set `max-tick-time=-1` in `run-qa/server.properties`, or the
+      server watchdog stops it during structure placement.
 
 ## Optional
 

@@ -89,7 +89,7 @@ Two server-side data types shape how good a drop can be.
 | Tier | Default items | Highest grade | Affix rolls up to | Blocked qualities |
 |---|---|---|---|---|
 | Crude | wooden tools, leather armor | Journeyman | 0.4 | Ascended, Divine, Mythic, Legendary |
-| Plain | stone tools, chainmail armor | Journeyman | 0.6 | Ascended, Divine |
+| Plain | stone and copper tools, copper and chainmail armor | Journeyman | 0.6 | Ascended, Divine |
 | Golden | gold tools and armor | no cap, +1 luck | rolls 20 % closer to best | none |
 | (none) | iron, diamond, netherite, anything unlisted | no cap | no cap | none |
 

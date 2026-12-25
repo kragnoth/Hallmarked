@@ -4,10 +4,12 @@
     "#hallmarked:tier/plain"
   ],
   "tool_tiers": [
-    "stone"
+    "stone",
+    "copper"
   ],
   "armor_materials": [
-    "minecraft:chainmail"
+    "minecraft:chainmail",
+    "minecraft:copper"
   ],
   "max_grade": "hallmarked.grade.journeyman",
   "max_roll": 0.6,
