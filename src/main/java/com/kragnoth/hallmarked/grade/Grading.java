@@ -730,7 +730,11 @@ public final class Grading {
 
     /** Before our first rename, stash any item_name that was patched onto this stack by someone else. */
     private static void captureBaseName(ItemStack stack) {
-        if (stack.has(HMRegistries.BASE_NAME.get())) return;
+        Component kept = stack.get(HMRegistries.BASE_NAME.get());
+        if (kept != null) {
+            if (!isOurName(kept)) return;
+            stack.remove(HMRegistries.BASE_NAME.get()); // before 1.24.1 a unique's or set piece's own name was stashed here
+        }
         // 26.1.2: DataComponentPatch has no get(type); find the entry (present = patched in, empty = removed).
         java.util.Optional<?> patched = null;
         for (var e : stack.getComponentsPatch().entrySet())
@@ -740,8 +744,10 @@ public final class Grading {
         if (!isOurName(c)) stack.set(HMRegistries.BASE_NAME.get(), c);
     }
 
+    /** True for a name Hallmarked put on an item: a generated one, or the fixed name of a unique or set piece. */
     private static boolean isOurName(@Nullable Component c) {
-        return c != null && c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
-                && t.getKey().startsWith("hallmarked.name.");
+        if (c == null || !(c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t)) return false;
+        String key = t.getKey();
+        return key.startsWith("hallmarked.name.") || UNIQUES.get(key) != null || com.kragnoth.hallmarked.sets.Sets.isPieceName(key);
     }
 }

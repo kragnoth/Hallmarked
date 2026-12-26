@@ -161,6 +161,8 @@ final class QaSuite {
                 guard("work", "1.23 workmanship / cantrips / materials / tooltip", this::v123Tests);
                 guard("fuzz", "generation fuzz", this::generationFuzz);
                 guard("sets", "set tests", this::setTests);
+                guard("names", "base names of uniques and set pieces", this::baseNameTests);
+                guard("beams", "mob beam conditions", this::mobBeamTests);
                 guard("smithing", "smithing", this::smithingTest);
                 guard("coffer", "coffer tests", this::cofferTests);
                 guard("anvil", "assay anvil", this::anvilTests);
@@ -489,6 +491,88 @@ final class QaSuite {
 
     private static EquipmentSlot slotFor(LivingEntity e, ItemStack s) {
         return e.getEquipmentSlotForItem(s);
+    }
+
+    /** The base-item line of a unique or set piece stays the base item's name, however often the name is refreshed. */
+    private void baseNameTests() {
+        Grade unique = Grading.GRADES.get(Grading.UNIQUE_GRADE);
+        var custom = net.minecraft.network.chat.Component.literal("Grandfather's");
+        int checked = 0;
+        for (var u : Grading.UNIQUES.all()) {
+            ItemStack plain = new ItemStack(u.items().items().findFirst().orElseThrow());
+            ItemStack made = plain.copy();
+            made.set(HMRegistries.UNIQUE.get(), u.name());
+            made.set(HMRegistries.GRADE.get(), new GradeData(unique.name(), List.of(), "", ""));
+            checked += checkBaseName(u.name(), made, Grading.baseName(plain));
+
+            ItemStack named = made.copy(); // a name from elsewhere is still kept and given back
+            named.set(net.minecraft.core.component.DataComponents.ITEM_NAME, custom);
+            checked += checkBaseName(u.name() + " (custom)", named, custom);
+            named.remove(HMRegistries.UNIQUE.get());
+            named.remove(HMRegistries.GRADE.get());
+            Grading.refreshName(named);
+            if (!custom.equals(named.get(net.minecraft.core.component.DataComponents.ITEM_NAME))) bug("names", u.name() + ": custom name not given back: " + named.getItemName().getString());
+        }
+        for (GearSet set : Sets.STORE.all()) for (GearSet.Piece p : set.pieces()) {
+            ItemStack made = Sets.create(set, p, access);
+            if (made != null) checked += checkBaseName(p.name(), made, Grading.baseName(new ItemStack(made.getItem())));
+        }
+        info("names", "base names checked: " + checked);
+        if (checked == 0) bug("names", "nothing to check");
+    }
+
+    /** Mob beams need gear that surely drops and has nothing bad on it. */
+    private void mobBeamTests() {
+        Mob mob = EntityType.PIGLIN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (mob == null) { bug("beams", "no piglin"); return; }
+        EquipmentSlot hand = EquipmentSlot.MAINHAND;
+        mob.setItemSlot(hand, new ItemStack(Items.GOLDEN_SWORD));
+        record Case(String what, float chance, boolean sure) {}
+        for (Case c : List.of(new Case("spawned with it", 0.085f, false), new Case("99%", 0.99f, false), new Case("100%", 1f, true), new Case("picked up", 2f, true))) {
+            mob.setDropChance(hand, c.chance());
+            com.kragnoth.hallmarked.loot.SureDrops.update(mob, level);
+            if (com.kragnoth.hallmarked.loot.SureDrops.has(mob, hand) != c.sure()) bug("beams", c.what() + ": sure drop should be " + c.sure());
+            if (com.kragnoth.hallmarked.loot.SureDrops.has(mob, EquipmentSlot.HEAD)) bug("beams", c.what() + ": empty head slot counted");
+        }
+        ItemStack cursed = new ItemStack(Items.GOLDEN_SWORD);
+        cursed.enchant(access.lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.VANISHING_CURSE), 1);
+        mob.setItemSlot(hand, cursed);
+        com.kragnoth.hallmarked.loot.SureDrops.update(mob, level);
+        if (com.kragnoth.hallmarked.loot.SureDrops.has(mob, hand)) bug("beams", "a vanishing item counted as a sure drop");
+        mob.discard();
+
+        // qualities, flaws and curses
+        if (!Marks.allUpside(new ItemStack(Items.GOLDEN_SWORD))) bug("beams", "a plain sword has a downside");
+        int good = 0, bad = 0;
+        for (var q : com.kragnoth.hallmarked.quality.Qualities.all()) {
+            ItemStack st = new ItemStack(Items.GOLDEN_SWORD);
+            st.set(HMRegistries.QUALITY.get(), q.name());
+            boolean red = Marks.of(st).stream().anyMatch(e -> Math.abs(e.modifier().amount()) > 1e-6
+                    && e.attribute().value().getStyle(e.modifier().amount() > 0) == net.minecraft.ChatFormatting.RED);
+            if (Marks.allUpside(st) == red) bug("beams", q.name() + ": upside " + !red + " expected");
+            if (red) bad++; else good++;
+        }
+        for (var a : Grading.AFFIXES.all()) {
+            if (!a.type().drawback()) continue;
+            ItemStack st = new ItemStack(Items.GOLDEN_SWORD);
+            st.set(HMRegistries.GRADE.get(), new GradeData("hallmarked.grade.masterwork", List.of(new GradeData.Rolled(a.name(), 0.5f)), "", ""));
+            if (Marks.allUpside(st)) bug("beams", a.name() + ": a flaw or curse passed as all upside");
+        }
+        info("beams", "golden sword qualities without a downside: " + good + ", with one: " + bad);
+        if (good == 0 || bad == 0) bug("beams", "qualities not told apart");
+    }
+
+    private int checkBaseName(String what, ItemStack st, net.minecraft.network.chat.Component base) {
+        for (int i = 0; i < 3; i++) Grading.refreshName(st);
+        if (!Grading.baseName(st).equals(base)) bug("names", what + ": base name is " + Grading.baseName(st).getString());
+        var shown = st.get(net.minecraft.core.component.DataComponents.ITEM_NAME);
+        if (base.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents) {
+            st.set(HMRegistries.BASE_NAME.get(), shown); // as left behind by 1.24.0
+            Grading.refreshName(st);
+            if (!Grading.baseName(st).equals(base)) bug("names", what + ": old wrong base name not repaired");
+        }
+        if (!java.util.Objects.equals(shown, st.get(net.minecraft.core.component.DataComponents.ITEM_NAME))) bug("names", what + ": shown name changed");
+        return 1;
     }
 
     private void setTests() {

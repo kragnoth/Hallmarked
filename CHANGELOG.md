@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.24.1 for Minecraft 26.1.2
+
+### Changed
+- A mob only gets a beam for gear that is certain to drop (picked up, or given a 100% drop chance) and has no downside:
+  no bad quality, flaw, curse or other stat loss. Beams on dropped items and the mob titles work as before. The server
+  needs this version too, or mobs show no beams.
+
+### Fixed
+- The grey line under a unique's or set piece's name shows the base item again ("Iron Sword") instead of repeating the
+  name. Pieces that already have the wrong line repair themselves once they are in a player's inventory.
+
 ## 1.24.0 for Minecraft 26.1.2
 
 The first Hallmarked release for Minecraft 26.1.2. It has the same features as the 1.21.1 version. Requires NeoForge

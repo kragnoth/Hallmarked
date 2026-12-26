@@ -126,6 +126,25 @@ public final class Marks {
         return out;
     }
 
+    /**
+     * True when nothing on the piece makes it worse: no flaw or curse, and no stat change that counts against the wearer
+     * (its quality, workmanship, affixes, unique or set stats and inlays). Shorter burning time counts as good.
+     */
+    public static boolean allUpside(ItemStack stack) {
+        GradeData d = Grading.dataOf(stack);
+        if (d != null) for (GradeData.Rolled r : d.affixes()) {
+            Affix a = Grading.AFFIXES.get(r.affix());
+            if (a != null && a.type().drawback()) return false;
+        }
+        for (Entry e : of(stack)) if (worse(e.attribute(), e.modifier().amount())) return false;
+        for (BaseScale b : baseScales(stack)) if (worse(b.attribute(), b.factor() - 1.0)) return false;
+        return true;
+    }
+
+    private static boolean worse(Holder<Attribute> attribute, double change) {
+        return Math.abs(change) > 1.0e-6 && attribute.value().getStyle(change > 0) == net.minecraft.ChatFormatting.RED;
+    }
+
     /** A workmanship "base" line: the item's own default modifier for {@code attribute} is scaled by {@code factor}. */
     public record BaseScale(Holder<Attribute> attribute, double factor, String label, double min, double max) {}
 

@@ -63,6 +63,12 @@ public final class Sets {
         return set == null ? null : set.piece(p.piece());
     }
 
+    /** True if some set names one of its pieces this. */
+    public static boolean isPieceName(String key) {
+        for (GearSet set : STORE.all()) for (GearSet.Piece p : set.pieces()) if (p.name().equals(key)) return true;
+        return false;
+    }
+
     // ---- Making pieces --------------------------------------------------------------------------
 
     /** A fresh piece, or null if its base item isn't registered. */

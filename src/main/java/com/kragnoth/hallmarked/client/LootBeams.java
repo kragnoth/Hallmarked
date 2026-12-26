@@ -4,6 +4,8 @@ import com.kragnoth.hallmarked.Hallmarked;
 import com.kragnoth.hallmarked.config.HallmarkedClientConfig;
 import com.kragnoth.hallmarked.grade.Grade;
 import com.kragnoth.hallmarked.grade.Grading;
+import com.kragnoth.hallmarked.grade.Marks;
+import com.kragnoth.hallmarked.loot.SureDrops;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
@@ -53,6 +55,20 @@ public final class LootBeams {
         return null;
     }
 
+    /** A mob's beam promises loot: only gear that is certain to drop and has no downside counts. */
+    @Nullable
+    private static Best bestSureDrop(Mob mob) {
+        Best best = null;
+        for (EquipmentSlot slot : EquipmentSlot.VALUES) {
+            if (!SureDrops.has(mob, slot)) continue;
+            ItemStack s = mob.getItemBySlot(slot);
+            Grade g = Grading.gradeOf(s);
+            if (g == null || !g.beam() || best != null && g.rank() <= best.grade().rank() || !Marks.allUpside(s)) continue;
+            best = new Best(g, s);
+        }
+        return best;
+    }
+
     private static int rgb(Grade g) {
         Integer c = g.color().getColor();
         return c == null ? 0xFFFFFF : c;
@@ -81,7 +97,7 @@ public final class LootBeams {
             boolean isItem = e instanceof ItemEntity;
             if (isItem ? !items : !(mobs && e instanceof Mob)) continue;
             if (e.distanceToSqr(cam) > rangeSq) continue;
-            Best b = best(e);
+            Best b = isItem ? best(e) : bestSureDrop((Mob) e);
             if (b == null || !b.grade().beam()) continue;
 
             Vec3 p = e.getPosition(partial);
