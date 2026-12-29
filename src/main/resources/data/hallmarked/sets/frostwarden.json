@@ -150,10 +150,10 @@
       "pieces": 4,
       "modifiers": [
         {
-          "name": "frost_4_toughness",
-          "attribute": "minecraft:armor_toughness",
+          "name": "frost_4_health",
+          "attribute": "minecraft:max_health",
           "operation": "addition",
-          "value": 2
+          "value": 4
         }
       ],
       "procs": [
@@ -174,10 +174,10 @@
           "value": 0.2
         },
         {
-          "name": "frost_5_health",
-          "attribute": "minecraft:max_health",
+          "name": "frost_5_toughness",
+          "attribute": "minecraft:armor_toughness",
           "operation": "addition",
-          "value": 4
+          "value": 2
         }
       ],
       "procs": [

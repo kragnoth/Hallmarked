@@ -30,6 +30,10 @@ Bonuses stack: four pieces give every bonus up to 4. "stats" means attribute bon
 power and so on: Shift on a piece shows them). Effects such as Fire Resistance stay on while the bonus is active and fade
 a few seconds after a piece comes off; a stronger potion of the same effect is left alone.
 
+Bonus health only counts the pieces you wear, not the set's weapon in your hand: swapping weapons would otherwise change
+your maximum health, and the game plays the hurt animation when it does. A health bonus you hold too few worn pieces for
+is grey in the tooltip.
+
 * **Lava:** the Ashwalker's four-piece bonus keeps Fire Resistance on, so you can swim in lava for as long as you wear
   it, and every piece survives fire and lava as an item.
 * **Underwater mining:** the Salvage Diver gives Water Breathing at two pieces, near-normal mining speed underwater at

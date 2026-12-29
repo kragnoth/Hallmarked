@@ -260,6 +260,22 @@ public final class Sets {
         if (proper) out.computeIfAbsent(p.set(), k -> new HashSet<>()).add(p.piece());
     }
 
+    /**
+     * How many of the worn pieces aren't a weapon or tool in hand. Bonus health goes by this count: swapping what you
+     * hold must never change your maximum health, as the game then plays the hurt animation.
+     */
+    public static int wornOnBody(LivingEntity entity, GearSet set) {
+        Set<String> keys = new HashSet<>(worn(entity).getOrDefault(set.name(), Set.of()));
+        SetPiece held = pieceOf(entity.getMainHandItem());
+        if (held != null && held.set().equals(set.name()) && isHeld(entity.getMainHandItem())) keys.remove(held.piece());
+        return keys.size();
+    }
+
+    private static boolean isHeld(ItemStack stack) {
+        var category = Equipment.categoryOf(stack);
+        return category == com.kragnoth.hallmarked.quality.Category.TOOL || category == com.kragnoth.hallmarked.quality.Category.BOW;
+    }
+
     /** A worn set: how many distinct pieces, and which bonuses that unlocks. */
     public record Worn(int count, List<GearSet.Bonus> bonuses) {}
 
@@ -327,11 +343,14 @@ public final class Sets {
         Map<Identifier, Desired> desired = new HashMap<>();
         for (var e : active(player).entrySet()) {
             String setPath = e.getKey().name().replace(':', '.').toLowerCase(java.util.Locale.ROOT);
+            int onBody = wornOnBody(player, e.getKey());
             for (GearSet.Bonus b : e.getValue().bonuses()) {
-                double mult = b.perPiece() ? e.getValue().count() : 1;
                 for (Affix.Mod m : b.modifiers()) {
                     var attr = m.attribute();
                     if (attr.isEmpty()) continue;
+                    int count = attr.get().is(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH) ? onBody : e.getValue().count();
+                    if (count < b.pieces()) continue;
+                    double mult = b.perPiece() ? count : 1;
                     Identifier id = Hallmarked.id(BONUS_PREFIX + setPath + "/" + b.pieces() + (b.perPiece() ? "p" : "") + "/" + m.name());
                     desired.put(id, new Desired(attr.get(), new AttributeModifier(id, m.min() * mult, m.operation())));
                 }

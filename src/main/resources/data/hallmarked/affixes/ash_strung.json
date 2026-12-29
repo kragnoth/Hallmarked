@@ -12,8 +12,8 @@
         "max": 0.25
       },
       {
-        "name": "ash_strung_health",
-        "attribute": "minecraft:max_health",
+        "name": "ash_strung_armor",
+        "attribute": "minecraft:armor",
         "operation": "addition",
         "min": -2,
         "max": -2

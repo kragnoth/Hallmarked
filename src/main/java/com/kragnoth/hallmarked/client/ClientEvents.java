@@ -439,6 +439,7 @@ public final class ClientEvents {
             java.util.Set<String> worn = player == null ? java.util.Set.of()
                     : com.kragnoth.hallmarked.sets.Sets.worn(player).getOrDefault(set.name(), java.util.Set.of());
             int n = worn.size();
+            int onBody = player == null ? 0 : com.kragnoth.hallmarked.sets.Sets.wornOnBody(player, set);
             block.add(Component.empty());
             block.add(Component.translatable(set.name()).withStyle(set.color())
                     .append(Component.literal(" (" + n + "/" + set.pieces().size() + ")").withStyle(ChatFormatting.DARK_GRAY)));
@@ -462,7 +463,9 @@ public final class ClientEvents {
                     if (!first) line.append(Component.literal(", ").withStyle(c));
                     first = false;
                     var mod = new AttributeModifier(com.kragnoth.hallmarked.Hallmarked.id("preview"), m.min(), m.operation());
-                    line.append(attr.get().value().toComponent(mod, TooltipFlag.NORMAL).copy().withStyle(c));
+                    // health doesn't count a held weapon
+                    boolean off = attr.get().is(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH) && onBody < bonus.pieces();
+                    line.append(attr.get().value().toComponent(mod, TooltipFlag.NORMAL).copy().withStyle(off ? ChatFormatting.DARK_GRAY : c));
                 }
                 for (var eff : bonus.effects()) {
                     if (!first) line.append(Component.literal(", ").withStyle(c));

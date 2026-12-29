@@ -164,6 +164,7 @@ final class QaSuite {
                 guard("names", "base names of uniques and set pieces", this::baseNameTests);
                 guard("beams", "mob beam conditions", this::mobBeamTests);
                 guard("smithing", "smithing", this::smithingTest);
+                guard("held_health", "held_health", this::heldHealthTest);
                 guard("coffer", "coffer tests", this::cofferTests);
                 guard("anvil", "assay anvil", this::anvilTests);
                 guard("sell", "sell/trade-in", this::sellTests);
@@ -616,12 +617,26 @@ final class QaSuite {
                 if (b.pieces() > wornCount) continue;
                 for (Affix.Mod m : b.modifiers()) {
                     if (m.attribute().isEmpty()) continue;
+                    if (isHealth(m) && Sets.wornOnBody(alice, set) < b.pieces()) continue;
                     String key = set.name().replace(':', '.').toLowerCase() + "/" + b.pieces() + (b.perPiece() ? "p" : "") + "/" + m.name();
                     Double got = applied.entrySet().stream().filter(e -> e.getKey().endsWith(key)).map(Map.Entry::getValue).findFirst().orElse(null);
                     double want = m.min() * (b.perPiece() ? wornCount : 1);
                     if (got == null) bug("sets", set.name() + " bonus " + key + " not applied");
                     else if (Math.abs(got - want) > 1e-6) bug("sets", set.name() + " bonus " + key + " = " + got + " want " + want);
                 }
+            }
+            // swapping the weapon must leave max health alone, however many pieces are on
+            for (EquipmentSlot off : new EquipmentSlot[] {null, EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.HEAD}) {
+                ItemStack taken = off == null ? ItemStack.EMPTY : alice.getItemBySlot(off).copy();
+                if (off != null) alice.setItemSlot(off, ItemStack.EMPTY);
+                ItemStack weapon = alice.getMainHandItem().copy();
+                Sets.syncBonuses(alice);
+                double armed = setHealth(alice);
+                alice.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                Sets.syncBonuses(alice);
+                if (setHealth(alice) != armed) bug("sets", set.name() + " max health changes with the weapon: " + armed + " to " + setHealth(alice));
+                alice.setItemSlot(EquipmentSlot.MAINHAND, weapon);
+                if (off != null) alice.setItemSlot(off, taken);
             }
             // sync twice: stable
             Sets.syncBonuses(alice);
@@ -677,6 +692,32 @@ final class QaSuite {
             }
         }
         info("sets", "tryRoll loot dressed at least " + dressed + " pieces across sets");
+    }
+
+    /** Tools, weapons and bows never touch max health: swapping them would play the hurt animation. */
+    private void heldHealthTest() {
+        var held = List.of(com.kragnoth.hallmarked.quality.Category.TOOL, com.kragnoth.hallmarked.quality.Category.BOW);
+        int checked = 0;
+        for (Affix a : Grading.AFFIXES.all()) for (var section : held) {
+            checked++;
+            for (Affix.Mod m : a.section(section)) if (isHealth(m)) bug("held_health", a.name() + " changes max health on a " + section);
+        }
+        for (var u : Grading.UNIQUES.all()) for (var section : held)
+            for (Affix.Mod m : u.section(section)) if (isHealth(m)) bug("held_health", u.name() + " changes max health on a " + section);
+        for (GearSet set : Sets.STORE.all()) for (GearSet.Piece p : set.pieces()) {
+            var category = Equipment.categoryOf(new ItemStack(BuiltInRegistries.ITEM.getValue(p.item())));
+            if (category != com.kragnoth.hallmarked.quality.Category.TOOL && category != com.kragnoth.hallmarked.quality.Category.BOW) continue;
+            for (Affix.Mod m : p.modifiers()) if (isHealth(m)) bug("held_health", p.name() + " changes max health in the hand");
+        }
+        info("held_health", "checked " + checked + " affix sections");
+    }
+
+    private static boolean isHealth(Affix.Mod m) {
+        return m.attribute().filter(a -> a.is(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)).isPresent();
+    }
+
+    private double setHealth(LivingEntity e) {
+        return setModifiers(e).entrySet().stream().filter(m -> m.getKey().startsWith("minecraft:max_health")).mapToDouble(Map.Entry::getValue).sum();
     }
 
     private Map<String, Double> setModifiers(LivingEntity e) {

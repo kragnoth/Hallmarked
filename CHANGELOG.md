@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.24.2 for Minecraft 26.1.2
+
+### Changed
+- What you hold no longer changes your maximum health, so swapping tools and weapons doesn't play the hurt animation
+  any more. Gear you already have changes too.
+  - *of Vigor* on tools and weapons gives 0.5 to 1.5 attack damage, and on bows 3 to 8 % projectile damage. On rings and
+    amulets it still gives health.
+  - *Bloodbound* and *Ash-Strung* cost 2 armor instead of 2 health.
+  - A set's bonus health only counts pieces you wear, not its weapon in your hand. Its other bonuses still count both.
+  - Vigil of the Frostwarden: the 4 health moved from the 5-piece to the 4-piece bonus, and 2 toughness the other way.
+
 ## 1.24.1 for Minecraft 26.1.2
 
 ### Changed
