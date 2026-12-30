@@ -158,7 +158,7 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
                 AttributeModifier am = new AttributeModifier(
                         Identifier.fromNamespaceAndPath("hallmarked", "jei/" + mod.name()), mod.min(), mod.operation());
                 MutableComponent line = attr.get().value().toComponent(am, TooltipFlag.NORMAL)
-                        .withStyle(am.amount() > 0 ? ChatFormatting.DARK_BLUE : ChatFormatting.DARK_RED);
+                        .withStyle(com.kragnoth.hallmarked.grade.Marks.worse(attr.get(), am.amount()) ? ChatFormatting.DARK_RED : ChatFormatting.DARK_BLUE);
                 String key = line.getString();
                 text.putIfAbsent(key, line);
                 where.computeIfAbsent(key, k -> EnumSet.noneOf(Category.class)).add(c);

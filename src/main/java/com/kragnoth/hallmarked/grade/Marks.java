@@ -141,7 +141,8 @@ public final class Marks {
         return true;
     }
 
-    private static boolean worse(Holder<Attribute> attribute, double change) {
+    /** Whether this change counts against the wearer, by the attribute's own sentiment. */
+    public static boolean worse(Holder<Attribute> attribute, double change) {
         return Math.abs(change) > 1.0e-6 && attribute.value().getStyle(change > 0) == net.minecraft.ChatFormatting.RED;
     }
 

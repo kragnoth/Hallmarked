@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.24.4 for Minecraft 26.1.2
+
+### Fixed
+- Stats where less is better, such as *-25% Burning Time*, are blue in tooltips instead of red and are listed with the
+  other good stats.
+- The *Forsaken* quality is dark red instead of black, which was unreadable on a tooltip.
+
 ## 1.24.3 for Minecraft 26.1.2
 
 ### Fixed

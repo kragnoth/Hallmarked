@@ -250,7 +250,7 @@ public final class ClientEvents {
                         MutableComponent line = Component.literal(" ").append(Component.translatable("tooltip.hallmarked.work.base",
                                 Component.translatable(bs.label()), (pctv >= 0 ? "+" : "") + FMT.format(pctv) + "%",
                                 Component.translatable(bs.attribute().value().getDescriptionId())))
-                                .withStyle(pctv >= 0 ? ChatFormatting.BLUE : ChatFormatting.RED);
+                                .withStyle(bs.attribute().value().getStyle(pctv >= 0));
                         if (advanced) line.append(Component.literal("  [x" + FMT.format(bs.min()) + " .. x" + FMT.format(bs.max()) + "]")
                                 .withStyle(ChatFormatting.DARK_GRAY));
                         block.add(line);
@@ -356,7 +356,7 @@ public final class ClientEvents {
                     : Component.translatable("item.modifiers." + slot.getSerializedName());
             block.add(heading.copy().withStyle(ChatFormatting.GRAY));
 
-            Comparator<Marks.Entry> positivesFirst = Comparator.comparing((Marks.Entry en) -> en.modifier().amount() <= 0);
+            Comparator<Marks.Entry> positivesFirst = Comparator.comparing((Marks.Entry en) -> Marks.worse(en.attribute(), en.modifier().amount()));
 
             // Fused pairs first: a named line, then both parts' stats beneath it.
             for (Grading.Fused f : fused) {
@@ -492,7 +492,7 @@ public final class ClientEvents {
         private static MutableComponent statLine(Marks.Entry en, String indent, boolean advanced) {
             AttributeModifier mod = en.modifier();
             MutableComponent line = Component.literal(indent).append(en.attribute().value().toComponent(mod, TooltipFlag.NORMAL)
-                    .withStyle(mod.amount() > 0 ? ChatFormatting.BLUE : ChatFormatting.RED));
+                    .withStyle(en.attribute().value().getStyle(mod.amount() > 0))); // less burning time is good
             if (en.converted()) {
                 line.append(Component.literal(" ").append(Component.translatable("tooltip.hallmarked.converted"))
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
