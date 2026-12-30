@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.24.3 for Minecraft 26.1.2
 
 ### Fixed
 - On-hit effects (*of Embers*, *of Bleeding* and so on) keep rolling for every pellet of a Creative Arsenal shotgun blast, which now lands
