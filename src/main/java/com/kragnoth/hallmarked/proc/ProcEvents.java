@@ -83,6 +83,12 @@ public final class ProcEvents {
         }
     }
 
+    /** Creative Arsenal notes on the round how many pellets a hit stands for. */
+    private static int pellets(net.minecraft.world.entity.Entity direct) {
+        return direct instanceof net.minecraft.world.entity.projectile.Projectile
+                ? Math.max(1, direct.getPersistentData().getIntOr("creative_arsenal:pellets", 1)) : 1;
+    }
+
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent.Post event) {
         if (firing || event.getHealthDamage() <= 0) return;
@@ -93,7 +99,10 @@ public final class ProcEvents {
         // HIT: the attacker's gear
         if (src.getEntity() instanceof LivingEntity attacker && attacker != target && enabledFor(attacker) && target.isAlive()) {
             boolean melee = src.getDirectEntity() == attacker;
-            run(procsOf(attacker, ProcType.Trigger.HIT), attacker, target, event.getHealthDamage(), melee);
+            // A shotgun blast lands as one hit; each of its pellets still gets its own roll, for its share of the damage
+            int pellets = pellets(src.getDirectEntity());
+            var procs = procsOf(attacker, ProcType.Trigger.HIT);
+            for (int i = 0; i < pellets; i++) run(procs, attacker, target, event.getHealthDamage() / pellets, melee);
         }
         // HURT: the victim's gear
         if (src.getEntity() instanceof LivingEntity attacker && attacker != target && enabledFor(target)) {
