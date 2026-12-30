@@ -11,6 +11,7 @@ import com.kragnoth.hallmarked.grade.Grade;
 import com.kragnoth.hallmarked.grade.GradeData;
 import com.kragnoth.hallmarked.grade.Grading;
 import com.kragnoth.hallmarked.grade.Marks;
+import com.kragnoth.hallmarked.network.SyncAltarPayload;
 import com.kragnoth.hallmarked.network.SyncQualitiesPayload;
 import com.kragnoth.hallmarked.quality.Category;
 import com.kragnoth.hallmarked.quality.Equipment;
@@ -18,6 +19,9 @@ import com.kragnoth.hallmarked.quality.Reforging;
 import com.kragnoth.hallmarked.registry.HMRegistries;
 import com.kragnoth.hallmarked.sets.GearSet;
 import com.kragnoth.hallmarked.sets.Sets;
+import com.kragnoth.hallmarked.tempering.Offering;
+import com.kragnoth.hallmarked.tempering.TemperOutcome;
+import com.kragnoth.hallmarked.tempering.Tempering;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -163,6 +167,7 @@ final class QaSuite {
                 guard("procs", "procs", this::procTests);
                 guard("lootjs", "loot pipeline / LootJS", this::lootPipelineTests);
                 guard("cmd", "command fuzz", this::commandFuzz);
+                guard("altar", "ashen altar", this::altarTests);
                 guard("net", "sync payload", this::payloadTest);
                 guard("perf", "perf", this::perfTests);
                 info("seed", "random seed " + seed);
@@ -1440,6 +1445,77 @@ final class QaSuite {
         info("cmd", cmds.size() * 2 + " executions: " + ok + " ran, " + syntax + " syntax errors; slowest " + worst / 1_000_000 + " ms: " + worstCmd);
         // clean up barrels/mobs spawned
         for (var e : level.getEntitiesOfClass(Mob.class, new AABB(base).inflate(40))) e.discard();
+    }
+
+    // ---- ashen altar ------------------------------------------------------------------------------
+
+    private ItemStack gradedSword() {
+        ItemStack s = new ItemStack(Items.IRON_SWORD);
+        s.set(HMRegistries.GRADE.get(), Grading.rollData(s, Grading.GRADES.get("hallmarked.grade.common"), random));
+        return s;
+    }
+
+    private void altarTests() {
+        List<Offering> all = Tempering.offerings();
+        info("altar", "offerings " + all.stream().map(o -> o.label().getString() + " " + Tempering.chances(o, 0)).toList());
+        if (Tempering.OFFERINGS.all().size() != 4) bug("altar", "expected 4 offerings, got " + Tempering.OFFERINGS.all().size());
+        for (Offering o : all) {
+            double sum = Tempering.chances(o, 0).values().stream().mapToDouble(d -> d).sum();
+            if (Math.abs(sum - 100) > 1e-6) bug("altar", o.name() + " chances add up to " + sum);
+            if (o.stacks().isEmpty()) bug("altar", o.name() + " has no items");
+        }
+
+        // Through the block: exact cost, too few, wrong item, already tempered.
+        BlockPos at = base.offset(3, 0, 3);
+        level.setBlock(at, HMRegistries.ASHEN_ALTAR.get().defaultBlockState(), 3);
+        for (Offering o : all) {
+            ItemStack pay = o.stacks().getFirst();
+            useAltar(at, gradedSword(), pay.copyWithCount(o.count() + 1), true, 1, o.name());
+            if (o.count() > 1) useAltar(at, gradedSword(), pay.copyWithCount(o.count() - 1), false, o.count() - 1, o.name() + " short");
+        }
+        useAltar(at, gradedSword(), new ItemStack(Items.DIRT, 5), false, 5, "wrong item");
+        useAltar(at, gradedSword(), ItemStack.EMPTY, false, 0, "no offering");
+        useAltar(at, new ItemStack(Items.STICK), new ItemStack(Items.ECHO_SHARD, 2), false, 2, "not equipment");
+        ItemStack done = gradedSword();
+        done.set(HMRegistries.TEMPERED.get(), true);
+        useAltar(at, done, new ItemStack(Items.ECHO_SHARD, 2), true, 2, "already tempered");
+        ItemStack raw = gradedSword();
+        raw.remove(HMRegistries.GRADE.get());
+        if (!"hallmarked.tempering.refuse.ungraded".equals(Tempering.refusal(raw))) bug("altar", "no reason given for an ungraded piece");
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+
+        // Rolled odds match the shown ones (within 4 sigma).
+        int n = 20_000;
+        for (Offering o : all) {
+            Map<TemperOutcome.Effect, Integer> hits = new java.util.EnumMap<>(TemperOutcome.Effect.class);
+            ItemStack sword = gradedSword();
+            GradeData d = Grading.dataOf(sword);
+            Map<TemperOutcome.Effect, Double> want = Tempering.chances(o, Grading.temperBias(d));
+            for (int i = 0; i < n; i++) hits.merge(Tempering.temper(sword.copy(), o, random).effect(), 1, Integer::sum);
+            for (var e : want.entrySet()) {
+                double p = e.getValue() / 100, got = hits.getOrDefault(e.getKey(), 0) / (double) n;
+                if (Math.abs(got - p) > 4 * Math.sqrt(p * (1 - p) / n) + 1e-9) bug("altar", o.name() + " " + e.getKey() + " rolled " + got + ", shown " + p);
+            }
+        }
+
+        // Synced copy reads back the same.
+        SyncAltarPayload p = SyncAltarPayload.snapshot();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        SyncAltarPayload.CODEC.encode(buf, p);
+        if (!SyncAltarPayload.CODEC.decode(buf).equals(p)) bug("altar", "sync payload round trip differs");
+        Tempering.OFFERINGS.fromWire(p.offerings());
+        if (!Tempering.offerings().equals(all)) bug("altar", "offerings differ after a sync");
+    }
+
+    private void useAltar(BlockPos at, ItemStack piece, ItemStack pay, boolean tempered, int left, String what) {
+        alice.setShiftKeyDown(false);
+        alice.setItemInHand(InteractionHand.MAIN_HAND, piece);
+        alice.setItemInHand(InteractionHand.OFF_HAND, pay);
+        alice.gameMode.useItemOn(alice, level, alice.getMainHandItem(), InteractionHand.MAIN_HAND, hit(at, Direction.UP));
+        if (Tempering.isTempered(alice.getMainHandItem()) != tempered) bug("altar", what + ": tempered should be " + tempered);
+        if (alice.getOffhandItem().getCount() != left) bug("altar", what + ": " + alice.getOffhandItem().getCount() + " left, expected " + left);
+        alice.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        alice.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
     }
 
     // ---- network ----------------------------------------------------------------------------------

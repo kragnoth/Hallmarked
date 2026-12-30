@@ -5,6 +5,7 @@ import com.kragnoth.hallmarked.compat.CuriosCompat;
 import com.kragnoth.hallmarked.config.HallmarkedConfig;
 import com.kragnoth.hallmarked.grade.Grading;
 import com.kragnoth.hallmarked.grade.Marks;
+import com.kragnoth.hallmarked.network.SyncAltarPayload;
 import com.kragnoth.hallmarked.network.SyncQualitiesPayload;
 import com.kragnoth.hallmarked.quality.Qualities;
 import com.kragnoth.hallmarked.quality.Equipment;
@@ -61,6 +62,7 @@ public final class CommonEvents {
         event.addListener(com.kragnoth.hallmarked.sets.Sets.STORE.loader());
         event.addListener(Grading.REGIONS.loader());
         event.addListener(com.kragnoth.hallmarked.tempering.Tempering.OUTCOMES.loader());
+        event.addListener(com.kragnoth.hallmarked.tempering.Tempering.OFFERINGS.loader());
         event.addListener(new com.kragnoth.hallmarked.grade.TitleWords.Loader());
     }
 
@@ -68,7 +70,11 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
         SyncQualitiesPayload payload = SyncQualitiesPayload.snapshot();
-        event.getRelevantPlayers().forEach(p -> PacketDistributor.sendToPlayer(p, payload));
+        SyncAltarPayload altar = SyncAltarPayload.snapshot();
+        event.getRelevantPlayers().forEach(p -> {
+            PacketDistributor.sendToPlayer(p, payload);
+            if (p.connection.hasChannel(SyncAltarPayload.TYPE)) PacketDistributor.sendToPlayer(p, altar);
+        });
     }
 
     @SubscribeEvent

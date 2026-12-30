@@ -55,8 +55,8 @@ every matching region, the loot table's `loot_odds` entry and the material tier.
 * **Salvage:** Smith's Scrap from a grindstone gets Workmanship 1-3 -1 (at least 1), 4-6 +0, 7-9 +1, 10 +2
   (`WorkmanshipSalvage`).
 * **Ashen Altar:** the good outcomes' weights (Ascend, Forbidden) × `1 + (Workmanship - 5.5) × 0.08`, the flaw's ×
-  `1 - ...` (`WorkmanshipTempering`). With the default outcomes: Workmanship 1 = 35 % good / 44 % marred,
-  5 = 48 % / 32 %, 10 = 63 % / 18 %. Fine work is the piece worth gambling.
+  `1 - ...` (`WorkmanshipTempering`). With an Echo Shard: Workmanship 1 = 50 % good / 32 % marred,
+  5 = 64 % / 21 %, 10 = 76 % / 11 %. Fine work is the piece worth gambling.
 * Inlays are unchanged: known, fixed stats, no failure.
 
 `data/<ns>/workmanship/<id>.json` - sections like an affix; `"operation": "base"` rescales the item's own modifier

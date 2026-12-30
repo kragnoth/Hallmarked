@@ -32,6 +32,7 @@ public class HallmarkedJeiPlugin implements IModPlugin {
     public void registerCategories(IRecipeCategoryRegistration reg) {
         reg.addRecipeCategories(new ReforgeCategory(reg.getJeiHelpers().getGuiHelper()));
         reg.addRecipeCategories(new InlayCategory(reg.getJeiHelpers().getGuiHelper()));
+        reg.addRecipeCategories(new OfferingCategory(reg.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
@@ -47,6 +48,7 @@ public class HallmarkedJeiPlugin implements IModPlugin {
             reg.addRecipes(REFORGE, recipes);
         }
         reg.addRecipes(InlayCategory.TYPE, List.copyOf(com.kragnoth.hallmarked.inlay.Inlays.STORE.all()));
+        reg.addRecipes(OfferingCategory.TYPE, com.kragnoth.hallmarked.tempering.Tempering.offerings());
         reg.addIngredientInfo(new ItemStack(HMRegistries.GEARWRIGHTS_SEAL.get()), VanillaTypes.ITEM_STACK,
                 Component.translatable("jei.hallmarked.seal.info"));
         reg.addIngredientInfo(new ItemStack(HMRegistries.ASSAY_ANVIL_ITEM.get()), VanillaTypes.ITEM_STACK,
@@ -58,6 +60,7 @@ public class HallmarkedJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration reg) {
         reg.addRecipeCatalyst(new ItemStack(HMRegistries.ASSAY_ANVIL_ITEM.get()), REFORGE);
+        reg.addRecipeCatalyst(new ItemStack(HMRegistries.ASHEN_ALTAR_ITEM.get()), OfferingCategory.TYPE);
         reg.addRecipeCatalyst(new ItemStack(net.minecraft.world.item.Items.SMITHING_TABLE), InlayCategory.TYPE);
     }
 

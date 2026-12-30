@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:amethyst_shard",
+  "count": 8,
+  "odds": {
+    "ascend": 10,
+    "forbidden": 5,
+    "flaw": 15,
+    "nothing": 70
+  }
+}

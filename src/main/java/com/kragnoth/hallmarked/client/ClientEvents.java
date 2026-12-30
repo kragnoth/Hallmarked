@@ -64,6 +64,10 @@ public final class ClientEvents {
                 e.getToolTip().add(Component.translatable("tooltip.hallmarked.scrap").withStyle(ChatFormatting.GRAY));
                 return;
             }
+            if (stack.is(HMRegistries.ASHEN_ALTAR_ITEM.get())) {
+                altar(e.getToolTip(), net.minecraft.client.gui.screens.Screen.hasShiftDown());
+                return;
+            }
             if (stack.is(HMRegistries.MOUNTEBANK_COFFER_ITEM.get())) {
                 var owner = stack.get(HMRegistries.COFFER_OWNER.get());
                 if (owner != null) {
@@ -151,6 +155,35 @@ public final class ClientEvents {
             }
 
             insert(e, stack, grade, block);
+        }
+
+        /** What the Ashen Altar costs; with Shift, how to use it and the odds each offering buys. */
+        private static void altar(List<Component> tip, boolean shift) {
+            tip.add(Component.translatable("tooltip.hallmarked.altar").withStyle(ChatFormatting.GRAY));
+            if (shift) tip.add(Component.translatable("tooltip.hallmarked.altar.use").withStyle(ChatFormatting.GRAY));
+            var offerings = com.kragnoth.hallmarked.tempering.Tempering.offerings();
+            if (!offerings.isEmpty()) tip.add(Component.translatable("tooltip.hallmarked.altar.offerings").withStyle(ChatFormatting.GOLD));
+            for (var offering : offerings) {
+                tip.add(Component.literal(" ").append(offering.label()).withStyle(ChatFormatting.YELLOW));
+                if (!shift) continue;
+                MutableComponent odds = Component.literal("  ");
+                boolean first = true;
+                for (var entry : com.kragnoth.hallmarked.tempering.Tempering.chances(offering, 0).entrySet()) {
+                    if (entry.getValue() <= 0) continue;
+                    if (!first) odds.append(Component.literal(", ").withStyle(ChatFormatting.DARK_GRAY));
+                    first = false;
+                    odds.append(Component.translatable("tooltip.hallmarked.altar." + entry.getKey().key(),
+                            com.kragnoth.hallmarked.tempering.Tempering.percent(entry.getValue())).withStyle(switch (entry.getKey()) {
+                                case ASCEND -> ChatFormatting.GREEN;
+                                case FORBIDDEN -> ChatFormatting.LIGHT_PURPLE;
+                                case FLAW -> ChatFormatting.RED;
+                                case NOTHING -> ChatFormatting.GRAY;
+                            }));
+                }
+                tip.add(odds);
+            }
+            tip.add(Component.translatable(shift ? "tooltip.hallmarked.altar.once" : "tooltip.hallmarked.altar.shift")
+                    .withStyle(ChatFormatting.DARK_GRAY));
         }
 
         private static void insert(ItemTooltipEvent e, ItemStack stack, Grade grade, List<Component> block) {

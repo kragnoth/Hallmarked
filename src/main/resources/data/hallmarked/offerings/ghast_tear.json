@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:ghast_tear",
+  "count": 2,
+  "odds": {
+    "ascend": 15,
+    "forbidden": 40,
+    "flaw": 30,
+    "nothing": 15
+  }
+}

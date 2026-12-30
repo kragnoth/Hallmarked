@@ -35,7 +35,9 @@ It was built for the **Gearwright's Hollow** modpack.
   - Salvage unwanted gear into **Smith's Scrap**.
   - Found Masterwork, Gearwrought and Unique pieces arrive **Unappraised** until you strike them at the Assay Anvil.
   - Hand-written **Uniques** carry lore.
-  - Gamble a piece at the **Ashen Altar**: it may ascend, gain a forbidden affix, or be marred, and is locked either way.
+  - Gamble a piece at the **Ashen Altar**: piece in your main hand, an offering in your off hand (Amethyst Shards, Blaze
+    Powder, Ghast Tears or an Echo Shard; dearer ones have better odds). It may ascend, gain a forbidden affix, or be
+    marred, and is locked either way.
   - Deeper, farther and stranger places roll better, early chests roll worse, and crude materials (wood, leather,
     stone, chainmail) are capped unless they turn up somewhere special, while gold takes a mark best.
 
