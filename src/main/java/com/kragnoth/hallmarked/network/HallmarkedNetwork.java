@@ -10,5 +10,6 @@ public final class HallmarkedNetwork {
         PayloadRegistrar reg = event.registrar("1");
         reg.playToClient(SyncQualitiesPayload.TYPE, SyncQualitiesPayload.CODEC, SyncQualitiesPayload::handle);
         reg.playToServer(ReforgePayload.TYPE, ReforgePayload.CODEC, ReforgePayload::handle);
+        event.registrar("1").optional().playToClient(SyncAltarPayload.TYPE, SyncAltarPayload.CODEC, SyncAltarPayload::handle);
     }
 }

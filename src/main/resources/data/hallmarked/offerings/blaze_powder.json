@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:blaze_powder",
+  "count": 4,
+  "odds": {
+    "ascend": 20,
+    "forbidden": 15,
+    "flaw": 45,
+    "nothing": 20
+  }
+}

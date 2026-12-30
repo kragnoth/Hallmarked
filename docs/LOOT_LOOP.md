@@ -47,21 +47,45 @@ The default chances are 1 % from loot and 0.2 % from mobs (the Quiet Charm is 2 
 
 ## Tempering at the Ashen Altar
 * **Recipe:** candles, crying obsidian and polished blackstone.
-* **Use:** hold a graded, appraised, non-unique piece in your main hand and a **catalyst** in your off hand (the
-  `hallmarked:tempering_catalysts` tag, Echo Shard by default), then use the altar.
-* **Outcome:** one catalyst is consumed and a weighted outcome from `data/<ns>/tempering/*.json` applies:
+* **Use:** hold a graded, appraised, non-unique piece in your main hand and an **offering** in your off hand, then use
+  the altar. The altar's tooltip (hold Shift) and its JEI page show the same table.
 
-| Outcome | Weight | Effect |
-|---|---|---|
-| Ascend | 25 | Goes up one grade and re-rolls its affixes. At the top grade, you get Forbidden instead. |
-| Forbidden | 25 | Gains a **forbidden affix** beyond the normal limits: strong, with a cost. |
-| Marred | 30 | Gains a flaw. |
-| Silent | 20 | Nothing changes. |
+| Offering | Ascend | Forbidden | Marred | Silent |
+|---|---|---|---|---|
+| 8 Amethyst Shards | 10 % | 5 % | 15 % | 70 % |
+| 4 Blaze Powder | 20 % | 15 % | 45 % | 20 % |
+| 2 Ghast Tears | 15 % | 40 % | 30 % | 15 % |
+| 1 Echo Shard | 40 % | 25 % | 20 % | 15 % |
+
+Those are the odds for a piece of middling workmanship; finer work does better (see [WORKMANSHIP.md](WORKMANSHIP.md)).
+
+| Outcome | Effect |
+|---|---|
+| Ascend | Goes up one grade and re-rolls its affixes. At the top grade, you get Forbidden instead. |
+| Forbidden | Gains a **forbidden affix** beyond the normal limits: strong, with a cost. |
+| Marred | Gains a flaw. |
+| Silent | Nothing changes. |
 
 Every outcome leaves the piece **Tempered**, which means:
 * it can't be tempered again;
 * it can't be re-marked at the Assay Anvil;
 * it can't take inlays, including a Seal.
+
+### Changing the offerings (`data/<ns>/offerings/*.json`)
+One file per offering, in a datapack or KubeJS `data` folder. `/reload` applies it.
+
+```json
+{ "item": "minecraft:echo_shard", "count": 1,
+  "odds": { "ascend": 40, "forbidden": 25, "flaw": 20, "nothing": 15 } }
+```
+* `item`: an item id, or a tag such as `"#c:gems/diamond"`. `count`: how many one try costs (1-64, default 1).
+* `odds`: relative weights, so they don't have to add up to 100. An effect you leave out can't happen. Leave out `odds`
+  entirely to use the weights in `data/<ns>/tempering/*.json`.
+* **Change a built-in one:** put your version at `data/hallmarked/offerings/echo_shard.json` (or `amethyst_shard`,
+  `blaze_powder`, `ghast_tear`). **Remove one:** same path, `{ "enabled": false }`.
+* `"requires_mods": ["modid"]` skips the file unless those mods are installed; use it for another mod's items.
+* Items in the `hallmarked:tempering_catalysts` tag (empty by default) also work, one at a time, at the
+  `tempering/*.json` weights.
 
 Forbidden affixes are affixes with `"type": "forbidden"` and never roll normally: Bloodbound, Hollow-Eyed, Soulworn,
 Ash-Strung, Unquiet and Grave-Touched.

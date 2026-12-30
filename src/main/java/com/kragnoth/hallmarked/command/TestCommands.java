@@ -614,7 +614,7 @@ final class TestCommands {
             line(src, "Inlays: " + Inlays.STORE.all().size());
             line(src, "Uniques: " + Grading.UNIQUES.all().size());
             line(src, "Regions: " + Grading.REGIONS.all().size());
-            line(src, "Tempering outcomes: " + Tempering.OUTCOMES.all().size());
+            line(src, "Tempering outcomes: " + Tempering.OUTCOMES.all().size() + "  Offerings: " + Tempering.OFFERINGS.all().size());
             line(src, "Item tiers: " + com.kragnoth.hallmarked.tier.ItemTier.STORE.all().size()
                     + "  Loot odds: " + com.kragnoth.hallmarked.tier.LootOdds.STORE.all().size());
             line(src, "Equipment items: " + candidates(new Spec()).size());

@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:echo_shard",
+  "count": 1,
+  "odds": {
+    "ascend": 40,
+    "forbidden": 25,
+    "flaw": 20,
+    "nothing": 15
+  }
+}

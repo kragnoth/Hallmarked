@@ -2,10 +2,12 @@ package com.kragnoth.hallmarked.tempering;
 
 import com.kragnoth.hallmarked.grade.Grade;
 import com.kragnoth.hallmarked.grade.Grading;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -27,9 +29,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The Ashen Altar. Hold a graded piece in your main hand and a tempering catalyst (default: Echo Shard) in your
- * off hand, then use the altar. One catalyst is consumed and the piece is tempered: sometimes better, sometimes
- * worse, always locked.
+ * The Ashen Altar. Hold a graded piece in your main hand and an {@link Offering} in your off hand, then use the
+ * altar. The offering is consumed and the piece is tempered: sometimes better, sometimes worse, always locked.
+ * Better offerings buy better odds. Used any other way, the altar says what it wants.
  */
 public class AshenAltarBlock extends Block {
     private static final VoxelShape SHAPE = Shapes.or(box(1, 0, 1, 15, 4, 15), box(3, 4, 3, 13, 11, 13), box(0, 11, 0, 16, 14, 16));
@@ -47,18 +49,29 @@ public class AshenAltarBlock extends Block {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND || !Tempering.canTemper(stack)) return InteractionResult.TRY_WITH_EMPTY_HAND;
-        ItemStack catalyst = player.getOffhandItem();
-        if (!catalyst.is(Tempering.CATALYSTS)) {
-            if (!level.isClientSide()) player.sendOverlayMessage(Component.translatable("hallmarked.tempering.need_catalyst").withStyle(ChatFormatting.GRAY));
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.TRY_WITH_EMPTY_HAND;
+        ItemStack paid = player.getOffhandItem();
+        if (!Tempering.canTemper(stack)) {
+            // Stay out of the way when the off hand holds something else, e.g. a torch to place.
+            String why = Tempering.refusal(stack);
+            if (why == null || (!paid.isEmpty() && Tempering.offeringFor(paid) == null)) return InteractionResult.TRY_WITH_EMPTY_HAND;
+            if (!level.isClientSide()) say(player, Component.translatable(why));
+            return InteractionResult.SUCCESS;
+        }
+        Offering offering = Tempering.offeringFor(paid);
+        if (offering == null || paid.getCount() < offering.count()) {
+            if (!level.isClientSide()) {
+                say(player, offering == null ? Component.translatable("hallmarked.tempering.need_catalyst", offeringList())
+                        : Component.translatable("hallmarked.tempering.need_more", offering.label(), paid.getCount()));
+            }
             return InteractionResult.SUCCESS;
         }
         if (level.isClientSide()) return InteractionResult.SUCCESS;
 
         Grade before = Grading.gradeOf(stack);
-        TemperOutcome outcome = Tempering.temper(stack, level.getRandom());
+        TemperOutcome outcome = Tempering.temper(stack, offering, level.getRandom());
         if (outcome == null) return InteractionResult.FAIL;
-        if (!player.getAbilities().instabuild) catalyst.shrink(1);
+        if (!player.getAbilities().instabuild) paid.shrink(offering.count());
 
         ServerLevel sl = (ServerLevel) level;
         sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 24, 0.25, 0.2, 0.25, 0.02);
@@ -71,5 +84,29 @@ public class AshenAltarBlock extends Block {
             Grading.announce(sp, stack, after);
         }
         return InteractionResult.CONSUME;
+    }
+
+    /** Empty-handed: say how it works. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (!level.isClientSide()) say(player, Component.translatable("hallmarked.tempering.how"));
+        return InteractionResult.SUCCESS;
+    }
+
+    private static void say(Player player, Component text) {
+        player.sendOverlayMessage(text.copy().withStyle(ChatFormatting.GRAY));
+    }
+
+    /** "8x Amethyst Shard, 4x Blaze Powder, ..." */
+    private static Component offeringList() {
+        MutableComponent out = Component.empty();
+        List<Offering> all = Tempering.offerings();
+        for (int i = 0; i < Math.min(5, all.size()); i++) {
+            if (i > 0) out.append(", ");
+            out.append(all.get(i).label());
+        }
+        if (all.size() > 5) out.append(", ...");
+        return out;
     }
 }

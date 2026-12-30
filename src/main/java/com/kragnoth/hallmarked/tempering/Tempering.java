@@ -9,7 +9,9 @@ import com.kragnoth.hallmarked.grade.Grading;
 import com.kragnoth.hallmarked.quality.Equipment;
 import com.kragnoth.hallmarked.registry.HMRegistries;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -21,9 +23,12 @@ import org.jspecify.annotations.Nullable;
 public final class Tempering {
     private Tempering() {}
 
-    /** Server-only: outcomes never need to reach the client. */
+    /** Synced to clients together with {@link #OFFERINGS} (SyncAltarPayload) for the tooltip and JEI. */
     public static final DataStore<TemperOutcome> OUTCOMES =
             new DataStore<>("tempering", TemperOutcome::parse, TemperOutcome::name, TemperOutcome::source);
+    public static final DataStore<Offering> OFFERINGS =
+            new DataStore<>("offerings", Offering::parse, Offering::name, Offering::source);
+    /** Empty by default. Items a pack adds here work one at a time, at the outcomes' own weights. */
     public static final TagKey<Item> CATALYSTS = TagKey.create(Registries.ITEM, Hallmarked.id("tempering_catalysts"));
 
     public static boolean isTempered(ItemStack stack) {
@@ -36,10 +41,61 @@ public final class Tempering {
                 && !Grading.isUnappraised(stack) && Grading.uniqueOf(stack) == null;
     }
 
+    /** Why {@link #canTemper} refuses this piece, as a lang key; null if it doesn't, or if it isn't equipment at all. */
+    @Nullable
+    public static String refusal(ItemStack stack) {
+        if (Equipment.categoryOf(stack) == null || canTemper(stack)) return null;
+        if (isTempered(stack)) return "hallmarked.tempering.refuse.tempered";
+        if (Grading.dataOf(stack) == null) return "hallmarked.tempering.refuse.ungraded";
+        if (Grading.isUnappraised(stack)) return "hallmarked.tempering.refuse.unappraised";
+        return "hallmarked.tempering.refuse.unique";
+    }
+
+    /** Everything the altar accepts, cheapest odds first: the loaded offerings, plus the tag if a pack uses it. */
+    public static List<Offering> offerings() {
+        List<Offering> out = new ArrayList<>(OFFERINGS.all());
+        Offering tag = new Offering("tag", "#" + CATALYSTS.location(), 1, Map.of(), new com.google.gson.JsonObject());
+        if (!tag.stacks().isEmpty()) out.add(tag);
+        out.sort(java.util.Comparator.comparingDouble(o -> {
+            Map<TemperOutcome.Effect, Double> c = chances(o, 0);
+            return c.getOrDefault(TemperOutcome.Effect.ASCEND, 0.0) + c.getOrDefault(TemperOutcome.Effect.FORBIDDEN, 0.0);
+        }));
+        return out;
+    }
+
+    /** The offering this stack belongs to, whatever its count; the best one it can pay for if several match. */
+    @Nullable
+    public static Offering offeringFor(ItemStack stack) {
+        Offering found = null;
+        for (Offering o : offerings()) {
+            if (o.matches(stack) && (found == null || stack.getCount() >= o.count())) found = o;
+        }
+        return found;
+    }
+
+    /** Percent chance (0-100) of each effect for an offering; {@code bias} as in {@link Grading#temperBias}. */
+    public static Map<TemperOutcome.Effect, Double> chances(Offering offering, double bias) {
+        Map<TemperOutcome.Effect, Double> out = new EnumMap<>(TemperOutcome.Effect.class);
+        double total = 0;
+        for (TemperOutcome o : OUTCOMES.all()) {
+            double w = weight(o, offering, bias);
+            out.merge(o.effect(), w, Double::sum);
+            total += w;
+        }
+        double sum = total;
+        if (sum > 0) out.replaceAll((e, w) -> w / sum * 100);
+        return out;
+    }
+
+    /** "12.5%" */
+    public static String percent(double chance) {
+        return new java.text.DecimalFormat("#.#").format(chance) + "%";
+    }
+
     /** Applies one weighted outcome in place and returns it (null if no outcomes are loaded). */
     @Nullable
-    public static TemperOutcome temper(ItemStack stack, RandomSource random) {
-        TemperOutcome outcome = pick(random, Grading.temperBias(Grading.dataOf(stack)));
+    public static TemperOutcome temper(ItemStack stack, Offering offering, RandomSource random) {
+        TemperOutcome outcome = pick(random, offering, Grading.temperBias(Grading.dataOf(stack)));
         if (outcome == null) return null;
         GradeData d = Grading.dataOf(stack);
         TemperOutcome.Effect effect = outcome.effect();
@@ -67,27 +123,38 @@ public final class Tempering {
         return outcome;
     }
 
-    @Nullable
     /** Weighted pick; {@code bias} (from workmanship) tips Ascend/Forbidden up and the flaw down, or the reverse. */
-    private static TemperOutcome pick(RandomSource random, double bias) {
+    @Nullable
+    private static TemperOutcome pick(RandomSource random, Offering offering, double bias) {
         double total = 0;
-        for (TemperOutcome o : OUTCOMES.all()) total += biased(o, bias);
+        for (TemperOutcome o : OUTCOMES.all()) total += weight(o, offering, bias);
         if (total <= 0) return null;
         double pick = random.nextDouble() * total;
         for (TemperOutcome o : OUTCOMES.all()) {
-            pick -= biased(o, bias);
+            pick -= weight(o, offering, bias);
             if (pick < 0) return o;
         }
         return null;
     }
 
-    public static double biased(TemperOutcome o, double bias) {
+    /** An offering's odds are per effect; outcomes that share an effect split them by their own weights. */
+    private static double weight(TemperOutcome o, Offering offering, double bias) {
+        double w = o.weight();
+        if (!offering.odds().isEmpty()) {
+            double shared = 0;
+            for (TemperOutcome other : OUTCOMES.all()) if (other.effect() == o.effect()) shared += other.weight();
+            w = shared <= 0 ? 0 : offering.odds().getOrDefault(o.effect(), 0.0) * w / shared;
+        }
+        return w * biasFactor(o, bias);
+    }
+
+    private static double biasFactor(TemperOutcome o, double bias) {
         double f = switch (o.effect()) {
             case ASCEND, FORBIDDEN -> 1.0 + bias;
             case FLAW -> 1.0 - bias;
             default -> 1.0;
         };
-        return o.weight() * Math.max(0.1, f);
+        return Math.max(0.1, f);
     }
 
     /** Lowest-ranked grade above this one that can actually roll (skips weight-0 grades such as Unique). */

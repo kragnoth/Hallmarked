@@ -16,17 +16,26 @@ import net.minecraft.util.GsonHelper;
  * normal limits), {@code flaw} (adds a flaw), {@code nothing} (just locked).
  */
 public record TemperOutcome(String name, Effect effect, int weight, JsonObject source) {
-    public enum Effect { ASCEND, FORBIDDEN, FLAW, NOTHING }
+    public enum Effect {
+        ASCEND, FORBIDDEN, FLAW, NOTHING;
+
+        public String key() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    static Effect parseEffect(String s) {
+        try {
+            return Effect.valueOf(s.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("unknown effect '" + s + "' (use ascend, forbidden, flaw, nothing)");
+        }
+    }
 
     public static TemperOutcome parse(Identifier id, JsonObject json) {
         Strict.warnUnknownKeys(id, json, Set.of("name", "effect", "weight", "enabled"), "Tempering outcome");
         String name = GsonHelper.getAsString(json, "name", id.getNamespace() + ".tempering." + id.getPath());
-        Effect effect;
-        try {
-            effect = Effect.valueOf(GsonHelper.getAsString(json, "effect").toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("unknown effect (use ascend, forbidden, flaw, nothing)");
-        }
+        Effect effect = parseEffect(GsonHelper.getAsString(json, "effect"));
         JsonObject source = json.deepCopy();
         source.addProperty("name", name);
         return new TemperOutcome(name, effect, Math.min(1_000_000, Math.max(0, GsonHelper.getAsInt(json, "weight", 10))), source);

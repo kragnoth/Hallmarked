@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.25.0 for Minecraft 26.1.2
+
+### Added
+- The Ashen Altar takes four offerings instead of only Echo Shards, each with its own odds: 8 Amethyst Shards, 4 Blaze
+  Powder, 2 Ghast Tears or 1 Echo Shard. Add, change or remove them with small JSON files in
+  `data/<namespace>/offerings/`; see [docs/LOOT_LOOP.md](docs/LOOT_LOOP.md).
+- The altar explains itself: its tooltip lists the offerings (hold Shift for how to use it and the odds), JEI has a page
+  per offering, and using it the wrong way says what is missing.
+
+### Changed
+- Echo Shards have better odds: 65 % for a good result instead of 50 %.
+- For packs: `tempering/*.json` weights no longer set the Echo Shard's odds; edit its offering file. The
+  `hallmarked:tempering_catalysts` tag is empty now, and items you add to it still work at the `tempering` weights.
+
 ## 1.24.4 for Minecraft 26.1.2
 
 ### Fixed
