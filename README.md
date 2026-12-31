@@ -58,7 +58,8 @@ It was built for the **Gearwright's Hollow** modpack.
 - **Auto-marking:** the first time a piece of equipment enters your inventory, it has a chance (50 % by default) to roll a quality.
 - **Assay Anvil:** place equipment and a material in it, then strike the hammer to re-roll the mark. Valid materials are the
   item's repair material or any `hallmarked:reforge_material` recipe (obsidian works for everything by default). The items
-  rest on the anvil's top.
+  rest on the anvil's top. A **Smith's Stamp** instead sets botched gear right: a bad mark or Shoddy grade is replaced by a
+  sound one, at the same price for wood and netherite.
 - **Emerald Ring and Emerald Amulet:** Curios baubles that can carry bauble qualities. Curios itself is optional.
 - **New player attributes:** `hallmarked:projectile_damage` and `hallmarked:damage_resistance`.
 - **Pack-maker hooks:**
@@ -67,7 +68,7 @@ It was built for the **Gearwright's Hollow** modpack.
   - NeoForge events for grade odds, graded items and reforges, usable from KubeJS without a plugin
   - test commands: generate tuned random gear, spawn a loot barrel or a champion mob, print exact grade odds
     (see [docs/TESTING.md](docs/TESTING.md))
-  - JEI support
+  - JEI support, with a handbook of every mark, grade, affix, set and price written from the loaded data
 
   See [docs/INTEGRATION.md](docs/INTEGRATION.md).
 - **Compatibility:** Tetra modular items, Better Combat reach, JEI.

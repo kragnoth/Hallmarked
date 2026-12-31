@@ -3,6 +3,8 @@ package com.kragnoth.hallmarked.client;
 import com.kragnoth.hallmarked.Hallmarked;
 import com.kragnoth.hallmarked.menu.AssayAnvilMenu;
 import com.kragnoth.hallmarked.network.ReforgePayload;
+import com.kragnoth.hallmarked.quality.SettingRight;
+import com.kragnoth.hallmarked.registry.HMRegistries;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -31,10 +33,22 @@ public class AssayAnvilScreen extends AbstractContainerScreen<AssayAnvilMenu> {
             Component tip = switch (menu.action()) {
                 case AssayAnvilMenu.ACTION_APPRAISE -> Component.translatable("gui.hallmarked.appraise");
                 case AssayAnvilMenu.ACTION_REFORGE -> Component.translatable("gui.hallmarked.reforge");
-                default -> Component.translatable("gui.hallmarked.reforge.unavailable");
+                case AssayAnvilMenu.ACTION_SET_RIGHT -> Component.translatable("gui.hallmarked.set_right");
+                default -> Component.translatable(unavailable());
             };
             g.renderTooltip(font, tip, mouseX, mouseY);
         }
+    }
+
+    /** Why the hammer is dark, when there's something more useful to say than "put things in". */
+    private String unavailable() {
+        var piece = menu.equipment();
+        if (!piece.isEmpty()) {
+            if (piece.getOrDefault(HMRegistries.TEMPERED.get(), false)) return "gui.hallmarked.tempered";
+            if (menu.material().is(SettingRight.MATERIALS)) return "gui.hallmarked.set_right.sound";
+            if (menu.material().isEmpty() && SettingRight.needed(piece)) return "gui.hallmarked.set_right.needs";
+        }
+        return "gui.hallmarked.reforge.unavailable";
     }
 
     @Override

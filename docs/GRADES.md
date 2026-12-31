@@ -5,7 +5,7 @@ Hallmarked gives equipment **two independent layers**:
 1. **Quality.** One stamped mark with fixed values, such as *Rusted* or *Legendary*. This is the original system.
    Equipment rolls it the first time it's seen, and the Assay Anvil can re-roll it.
 2. **Grade of work.** How well the piece was made. The grade decides how many **affixes** roll and how strong
-   they are. It is set once, when the item is created or looted, and **can't be re-rolled at the Assay Anvil**,
+   they are. It is set once, when the item is created or looted, and **can't be re-rolled at the Assay Anvil** (only a Shoddy piece can be set right there),
    so finding or crafting a good piece stays meaningful.
 
 The two stack freely. A *Rusted*, Masterwork "Grim Ledger" sword is possible.

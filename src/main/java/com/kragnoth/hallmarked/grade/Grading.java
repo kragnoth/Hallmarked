@@ -102,7 +102,11 @@ public final class Grading {
      */
     @Nullable
     public static Grade pickGrade(ItemStack stack, String source, double luck, RandomSource random, Context ctx) {
-        Map<Grade, Double> w = gradeWeights(stack, source, luck, ctx);
+        return pickGrade(gradeWeights(stack, source, luck, ctx), random);
+    }
+
+    @Nullable
+    private static Grade pickGrade(Map<Grade, Double> w, RandomSource random) {
         double total = 0;
         for (double v : w.values()) total += v;
         if (total <= 0) return null;
@@ -243,21 +247,8 @@ public final class Grading {
         Grade g = unique != null ? GRADES.get(UNIQUE_GRADE) : pickGrade(stack, source, luck, random, ctx);
         if (g == null) return false;
         if (unique != null) stack.set(HMRegistries.UNIQUE.get(), unique.name());
-        float rollCap = 1f;
-        if (unique == null) {
-            Cap cap = capFor(stack, ctx);
-            if (cap != null) {
-                if (g.rank() > cap.grade().rank()) g = cap.overflow();
-                rollCap = cap.maxRoll();
-            }
-        }
-        float rollBonus = 0f;
-        if (unique == null) {
-            var tier = com.kragnoth.hallmarked.tier.ItemTier.of(stack);
-            if (tier != null) rollBonus = tier.rollBonus();
-        }
         GradeData rolled = unique != null ? new GradeData(g.name(), List.of(), "", "")
-                : capRolls(boostRolls(rollData(stack, g, random, effectiveLuck(stack, source, luck, ctx), ctx), rollBonus), rollCap);
+                : rollCapped(stack, g, source, luck, random, ctx);
         ItemGradedEvent event = NeoForge.EVENT_BUS.post(new ItemGradedEvent(stack.copy(), source, ctx.player(), ctx.level(), rolled));
         GradeData result = event.getResult() != null ? event.getResult() : rolled; // never leave an item ungraded (would re-roll forever)
         stack.set(HMRegistries.GRADE.get(), result);
@@ -272,6 +263,53 @@ public final class Grading {
         if (!sealedAway && finalGrade != null && finalGrade.announce() != null) {
             if (deferAnnounce) stack.set(HMRegistries.PENDING_ANNOUNCE.get(), true);
             else if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) announce(sp, stack, finalGrade);
+        }
+        return true;
+    }
+
+    /** Rolls the contents of a picked grade within the item's material tier: its grade and roll caps, and roll bonus. */
+    private static GradeData rollCapped(ItemStack stack, Grade g, String source, double luck, RandomSource random, Context ctx) {
+        float rollCap = 1f;
+        Cap cap = capFor(stack, ctx);
+        if (cap != null) {
+            if (g.rank() > cap.grade().rank()) g = cap.overflow();
+            rollCap = cap.maxRoll();
+        }
+        var tier = com.kragnoth.hallmarked.tier.ItemTier.of(stack);
+        float rollBonus = tier == null ? 0f : tier.rollBonus();
+        return capRolls(boostRolls(rollData(stack, g, random, effectiveLuck(stack, source, luck, ctx), ctx), rollBonus), rollCap);
+    }
+
+    /**
+     * Replaces a flawed grade with one that has no flaws, at crafting odds (see {@code SettingRight}). Anything on the
+     * piece that isn't a flaw stays: its curse if it has one, enchantments, inlays, material and where it came from.
+     */
+    public static boolean regradeSound(ItemStack stack, double luck, RandomSource random, Context ctx) {
+        Map<Grade, Double> weights = gradeWeights(stack, SOURCE_CRAFTED, luck, ctx);
+        weights.keySet().removeIf(g -> g.flaws() > 0);
+        Grade g = pickGrade(weights, random);
+        if (g == null) return false;
+        GradeData old = dataOf(stack);
+        GradeData rolled = rollCapped(stack, g, SOURCE_CRAFTED, luck, random, ctx);
+        Grade capped = GRADES.get(rolled.grade());
+        if (capped != null && capped.flaws() > 0) return false; // a pack capped this material at a flawed grade
+        List<GradeData.Rolled> affixes = new ArrayList<>(rolled.affixes());
+        if (old != null) {
+            for (GradeData.Rolled r : old.affixes()) {
+                Affix a = AFFIXES.get(r.affix());
+                if (a != null && a.type() != Affix.Type.FLAW && affixes.stream().noneMatch(o -> o.affix().equals(r.affix()))) affixes.add(r);
+            }
+        }
+        rolled = rolled.withAffixes(affixes);
+        ItemGradedEvent event = NeoForge.EVENT_BUS.post(
+                new ItemGradedEvent(stack.copy(), SOURCE_CRAFTED, ctx.player(), ctx.level(), rolled));
+        GradeData result = event.getResult() != null ? event.getResult() : rolled;
+        stack.set(HMRegistries.GRADE.get(), result);
+        refreshName(stack);
+        Durability.apply(stack);
+        Grade finalGrade = GRADES.get(result.grade());
+        if (finalGrade != null && finalGrade.announce() != null && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            announce(sp, stack, finalGrade);
         }
         return true;
     }

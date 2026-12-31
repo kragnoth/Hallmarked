@@ -49,8 +49,8 @@ import net.minecraft.world.item.TooltipFlag;
  */
 public class InlayCategory implements IRecipeCategory<Inlay> {
     public static final RecipeType<Inlay> TYPE = RecipeType.create("hallmarked", "inlay", Inlay.class);
-    private static final int W = 150, H = 104;
-    private static final int TEXT_X = 2, TEXT_W = W - 4;
+    private static final int W = 160, H = 108;
+    private static final int TEXT_X = 4, TEXT_W = W - 8;
     private static final int MAX_EFFECT_LINES = 4, MAX_APPLIES_LINES = 2;
 
     private final IDrawable icon;
@@ -102,21 +102,22 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
         }
         Text t = cache.computeIfAbsent(inlay, i -> Text.build(i, font));
 
-        int y = 26;
-        g.drawString(font, Component.translatable(inlay.name()), TEXT_X, y, Inlay.COLOR | 0xFF000000, false);
+        Ink.panel(g, 24, W, H);
+        int y = 28;
+        g.drawString(font, Component.translatable(inlay.name()), TEXT_X, y, Ink.of(Inlay.COLOR), false);
         y += font.lineHeight + 2;
         for (FormattedCharSequence line : t.effects()) {
-            g.drawString(font, line, TEXT_X, y, 0xFF404040, false);
+            g.drawString(font, line, TEXT_X, y, Ink.TEXT, false);
             y += font.lineHeight;
         }
         y += 3;
         for (FormattedCharSequence line : t.applies()) {
-            g.drawString(font, line, TEXT_X, y, 0xFF555555, false);
+            g.drawString(font, line, TEXT_X, y, Ink.SOFT, false);
             y += font.lineHeight;
         }
         for (FormattedCharSequence line : t.slots()) {
-            if (y + font.lineHeight > H) break;
-            g.drawString(font, line, TEXT_X, y, 0xFF555555, false);
+            if (y + font.lineHeight > H - 2) break;
+            g.drawString(font, line, TEXT_X, y, Ink.SOFT, false);
             y += font.lineHeight;
         }
     }
@@ -158,7 +159,7 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
                 AttributeModifier am = new AttributeModifier(
                         ResourceLocation.fromNamespaceAndPath("hallmarked", "jei/" + mod.name()), mod.min(), mod.operation());
                 MutableComponent line = attr.get().value().toComponent(am, TooltipFlag.NORMAL)
-                        .withStyle(am.amount() > 0 ? ChatFormatting.DARK_BLUE : ChatFormatting.DARK_RED);
+                        .withColor(Ink.of(attr.get().value().getStyle(am.amount() > 0)));
                 String key = line.getString();
                 text.putIfAbsent(key, line);
                 where.computeIfAbsent(key, k -> EnumSet.noneOf(Category.class)).add(c);
@@ -171,13 +172,13 @@ public class InlayCategory implements IRecipeCategory<Inlay> {
             Set<Category> cats = where.get(e.getKey());
             MutableComponent line = Component.empty().append(e.getValue());
             if (!cats.containsAll(all)) {
-                line.append(Component.literal(" (").append(categoryList(cats)).append(")").withStyle(ChatFormatting.DARK_GRAY));
+                line.append(Component.literal(" (").append(categoryList(cats)).append(")").withStyle(ChatFormatting.GRAY));
             }
             out.add(line);
         }
         for (var ench : inlay.enchantments().entrySet()) {
             out.add(Component.translatable("tooltip.hallmarked.inlay_enchant", ench.getValue(), enchantmentName(ench.getKey()))
-                    .withStyle(ChatFormatting.DARK_BLUE));
+                    .withColor(Ink.of(ChatFormatting.BLUE)));
         }
         return out;
     }

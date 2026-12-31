@@ -28,8 +28,8 @@ import net.minecraft.world.item.ItemStack;
 /** One page per Ashen Altar offering: what to hold in each hand, the odds it buys, and that a piece gets one try. */
 public class OfferingCategory implements IRecipeCategory<Offering> {
     public static final RecipeType<Offering> TYPE = RecipeType.create("hallmarked", "offering", Offering.class);
-    private static final int W = 160, H = 124;
-    private static final int TEXT_X = 2, TEXT_W = W - 4;
+    private static final int W = 176, H = 124;
+    private static final int TEXT_X = 4, TEXT_W = W - 8;
 
     private final IDrawable icon;
     private final IDrawableStatic arrow;
@@ -61,14 +61,15 @@ public class OfferingCategory implements IRecipeCategory<Offering> {
     public void draw(Offering offering, IRecipeSlotsView slots, GuiGraphics g, double mx, double my) {
         arrow.draw(g, 78, 4);
         Font font = Minecraft.getInstance().font;
-        int y = text(g, font, Component.translatable("jei.hallmarked.offering.use"), 25, 0xFF404040) + 3;
+        Ink.panel(g, 24, W, H);
+        int y = text(g, font, Component.translatable("jei.hallmarked.offering.use"), 28, Ink.TEXT) + 3;
         var chances = Tempering.chances(offering, 0);
         for (TemperOutcome.Effect effect : TemperOutcome.Effect.values()) {
             double chance = chances.getOrDefault(effect, 0.0);
             if (chance <= 0) continue;
             y = text(g, font, Component.translatable("jei.hallmarked.offering." + effect.key(), Tempering.percent(chance)), y, color(effect));
         }
-        text(g, font, Component.translatable("jei.hallmarked.offering.once"), y + 3, 0xFF555555);
+        text(g, font, Component.translatable("jei.hallmarked.offering.once"), y + 3, Ink.SOFT);
     }
 
     private static int text(GuiGraphics g, Font font, Component text, int y, int color) {
@@ -81,10 +82,10 @@ public class OfferingCategory implements IRecipeCategory<Offering> {
 
     private static int color(TemperOutcome.Effect effect) {
         return switch (effect) {
-            case ASCEND -> 0xFF1F6B1F;
-            case FORBIDDEN -> 0xFF6A1B8A;
-            case FLAW -> 0xFF9C1C1C;
-            case NOTHING -> 0xFF555555;
+            case ASCEND -> Ink.GOOD;
+            case FORBIDDEN -> Ink.ODD;
+            case FLAW -> Ink.BAD;
+            case NOTHING -> Ink.SOFT;
         };
     }
 }

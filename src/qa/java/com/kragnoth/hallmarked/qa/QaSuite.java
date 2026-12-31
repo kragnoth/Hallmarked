@@ -16,6 +16,7 @@ import com.kragnoth.hallmarked.network.SyncQualitiesPayload;
 import com.kragnoth.hallmarked.quality.Category;
 import com.kragnoth.hallmarked.quality.Equipment;
 import com.kragnoth.hallmarked.quality.Reforging;
+import com.kragnoth.hallmarked.quality.SettingRight;
 import com.kragnoth.hallmarked.registry.HMRegistries;
 import com.kragnoth.hallmarked.sets.GearSet;
 import com.kragnoth.hallmarked.sets.Sets;
@@ -95,7 +96,10 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
-/** Every check writes BUG / WARN / OK lines to run-qa/qa-report.txt. Duplicates are folded with a count. */
+/**
+ * Every check writes BUG / WARN / OK lines to run-qa/qa-report.txt. Duplicates are folded with a count.
+ * {@code QA_ONLY=setright ./gradlew runQaServer} runs only that area.
+ */
 final class QaSuite {
     private final MinecraftServer server;
     private final ServerLevel level;
@@ -132,7 +136,11 @@ final class QaSuite {
     private void warn(String area, String msg) { warns.merge("[" + area + "] " + msg, 1, Integer::sum); }
     private void info(String area, String msg) { lines.add("[" + area + "] " + msg); }
 
+    /** Areas to run, from the QA_ONLY environment variable ("setright,altar"); empty runs everything. */
+    private static final Set<String> ONLY = Set.of(java.util.Objects.requireNonNullElse(System.getenv("QA_ONLY"), "").split(","));
+
     private void guard(String area, String what, Runnable r) {
+        if (!ONLY.contains("") && !ONLY.contains(area)) return;
         try {
             r.run();
         } catch (Throwable t) {
@@ -168,6 +176,7 @@ final class QaSuite {
                 guard("lootjs", "loot pipeline / LootJS", this::lootPipelineTests);
                 guard("cmd", "command fuzz", this::commandFuzz);
                 guard("altar", "ashen altar", this::altarTests);
+                guard("setright", "setting botched gear right", this::setRightTests);
                 guard("net", "sync payload", this::payloadTest);
                 guard("perf", "perf", this::perfTests);
                 info("seed", "random seed " + seed);
@@ -1505,6 +1514,115 @@ final class QaSuite {
         if (!SyncAltarPayload.CODEC.decode(buf).equals(p)) bug("altar", "sync payload round trip differs");
         Tempering.OFFERINGS.fromWire(p.offerings());
         if (!Tempering.offerings().equals(all)) bug("altar", "offerings differ after a sync");
+    }
+
+    /** Every kind of gear with a bad mark and a Shoddy grade, struck at a real anvil through the real menu. */
+    private void setRightTests() {
+        BlockPos at = base.offset(-3, 0, 3);
+        level.setBlock(at, HMRegistries.ASSAY_ANVIL.get().defaultBlockState(), 3);
+        var be = (com.kragnoth.hallmarked.block.AssayAnvilBlockEntity) level.getBlockEntity(at);
+        var menu = new com.kragnoth.hallmarked.menu.AssayAnvilMenu(1, alice.getInventory(), be);
+        var items = (net.neoforged.neoforge.items.ItemStackHandler) be.items();
+        Item stamp = HMRegistries.SMITHS_STAMP.get();
+        Map<String, Integer> bad = new TreeMap<>();
+        int gear = 0, strikes = 0;
+        for (Item item : BuiltInRegistries.ITEM) {
+            ItemStack plain = new ItemStack(item);
+            if (!Reforging.isEligible(plain)) continue;
+            gear++;
+            for (var mark : Reforging.pool(plain)) {
+                if (!SettingRight.isBad(mark, plain)) continue;
+                bad.merge(mark.name().substring(mark.name().lastIndexOf('.') + 1), 1, Integer::sum);
+                for (boolean shoddy : new boolean[]{false, true}) {
+                    ItemStack s = plain.copy();
+                    s.set(HMRegistries.QUALITY.get(), mark.name());
+                    s.set(HMRegistries.GRADE.get(), Grading.rollData(s, Grading.GRADES.get("hallmarked.grade." + (shoddy ? "shoddy" : "common")), random));
+                    GradeData before = Grading.dataOf(s);
+                    items.setStackInSlot(0, s);
+                    items.setStackInSlot(1, new ItemStack(stamp, 2));
+                    menu.broadcastChanges();
+                    if (menu.action() != com.kragnoth.hallmarked.menu.AssayAnvilMenu.ACTION_SET_RIGHT) { bug("setright", item + " " + mark.name() + ": hammer says " + menu.action()); continue; }
+                    menu.tryReforge(alice);
+                    strikes++;
+                    ItemStack r = items.getStackInSlot(0);
+                    if (SettingRight.needed(r)) bug("setright", item + " still wrong after a strike");
+                    if (items.getStackInSlot(1).getCount() != 1) bug("setright", item + " used " + (2 - items.getStackInSlot(1).getCount()) + " stamps");
+                    if (!shoddy && !before.equals(Grading.dataOf(r))) bug("setright", item + ": a sound grade was changed");
+                    if (r.getItem() != item) bug("setright", item + " turned into " + r.getItem());
+                    // Nothing left to fix, so a second stamp must not work.
+                    menu.tryReforge(alice);
+                    if (!ItemStack.matches(r, items.getStackInSlot(0)) || items.getStackInSlot(1).getCount() != 1) bug("setright", item + ": a sound piece was changed by a stamp");
+                }
+            }
+        }
+        info("setright", strikes + " strikes on " + gear + " items; bad marks " + bad);
+        if (bad.isEmpty()) bug("setright", "no bad marks found");
+
+        // Shoddy with a good mark: only the grade changes, and enchantments, inlays, a curse and wear stay.
+        ItemStack s = new ItemStack(Items.NETHERITE_PICKAXE);
+        s.set(HMRegistries.QUALITY.get(), "hallmarked.quality.keen");
+        GradeData shoddy = Grading.rollData(s, Grading.GRADES.get("hallmarked.grade.shoddy"), random);
+        List<GradeData.Rolled> cursed = new ArrayList<>(shoddy.affixes());
+        String curse = Grading.pool(s, Affix.Type.CURSE).getFirst().name();
+        cursed.add(new GradeData.Rolled(curse, 0.5f));
+        s.set(HMRegistries.GRADE.get(), shoddy.withAffixes(cursed));
+        s.enchant(access.registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.EFFICIENCY), 5);
+        var inlay = com.kragnoth.hallmarked.inlay.Inlays.STORE.all().stream().filter(i -> Equipment.applied(i, new ItemStack(Items.NETHERITE_PICKAXE)) != null).findFirst().orElseThrow();
+        s.set(HMRegistries.INLAYS.get(), List.of(inlay.name()));
+        s.setDamageValue(100);
+        items.setStackInSlot(0, s.copy());
+        items.setStackInSlot(1, new ItemStack(stamp));
+        menu.tryReforge(alice);
+        ItemStack r = items.getStackInSlot(0);
+        if (Grading.gradeOf(r).flaws() > 0) bug("setright", "shoddy pickaxe is still shoddy");
+        if (!"hallmarked.quality.keen".equals(r.get(HMRegistries.QUALITY.get()))) bug("setright", "a good mark was changed");
+        if (!r.getEnchantments().equals(s.getEnchantments())) bug("setright", "enchantments lost");
+        if (!List.of(inlay.name()).equals(r.get(HMRegistries.INLAYS.get()))) bug("setright", "inlay lost");
+        if (r.getDamageValue() != 100) bug("setright", "wear changed");
+        if (Grading.dataOf(r).affixes().stream().noneMatch(a -> a.affix().equals(curse))) bug("setright", "the curse was washed off");
+        if (Grading.dataOf(r).affixes().stream().anyMatch(a -> Grading.AFFIXES.get(a.affix()).type() == Affix.Type.FLAW)) bug("setright", "a flaw stayed");
+
+        // Tempered is locked, trade-offs are not bad, and the other materials still re-mark at random.
+        ItemStack locked = s.copy();
+        locked.set(HMRegistries.TEMPERED.get(), true);
+        items.setStackInSlot(0, locked.copy());
+        items.setStackInSlot(1, new ItemStack(stamp));
+        menu.tryReforge(alice);
+        if (!ItemStack.matches(locked, items.getStackInSlot(0)) || items.getStackInSlot(1).isEmpty()) bug("setright", "a tempered piece was changed");
+        ItemStack vicious = gradedSword();
+        vicious.set(HMRegistries.QUALITY.get(), "hallmarked.quality.vicious");
+        if (SettingRight.needed(vicious)) bug("setright", "a trade-off counts as bad");
+        ItemStack forsaken = gradedSword();
+        forsaken.set(HMRegistries.QUALITY.get(), "hallmarked.quality.forsaken");
+        items.setStackInSlot(0, forsaken);
+        items.setStackInSlot(1, new ItemStack(Items.OBSIDIAN));
+        menu.broadcastChanges();
+        if (menu.action() != com.kragnoth.hallmarked.menu.AssayAnvilMenu.ACTION_REFORGE) bug("setright", "obsidian no longer re-marks");
+
+        // Grades come out at crafting odds without Shoddy.
+        int n = 20_000;
+        Map<String, Integer> got = new TreeMap<>();
+        for (int i = 0; i < n; i++) {
+            ItemStack w = new ItemStack(Items.NETHERITE_SWORD);
+            w.set(HMRegistries.GRADE.get(), shoddy);
+            Grading.regradeSound(w, 0, random, Grading.Context.NONE);
+            got.merge(Grading.dataOf(w).grade(), 1, Integer::sum);
+        }
+        var want = Grading.gradeWeights(new ItemStack(Items.NETHERITE_SWORD), Grading.SOURCE_CRAFTED, 0, Grading.Context.NONE);
+        double total = want.entrySet().stream().filter(e -> e.getKey().flaws() == 0).mapToDouble(Map.Entry::getValue).sum();
+        for (var e : want.entrySet()) {
+            double p = e.getKey().flaws() > 0 ? 0 : e.getValue() / total, seen = got.getOrDefault(e.getKey().name(), 0) / (double) n;
+            if (Math.abs(seen - p) > 4 * Math.sqrt(p * (1 - p) / n) + 1e-9) bug("setright", e.getKey().name() + " came out " + seen + ", expected " + p);
+        }
+        info("setright", "grades from " + n + ": " + got);
+        items.setStackInSlot(0, ItemStack.EMPTY);
+        items.setStackInSlot(1, ItemStack.EMPTY);
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+
+        var p = com.kragnoth.hallmarked.network.SyncParcelsPayload.snapshot();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        com.kragnoth.hallmarked.network.SyncParcelsPayload.CODEC.encode(buf, p);
+        if (p.parcels().isEmpty() || !com.kragnoth.hallmarked.network.SyncParcelsPayload.CODEC.decode(buf).equals(p)) bug("setright", "parcel sync round trip differs");
     }
 
     private void useAltar(BlockPos at, ItemStack piece, ItemStack pay, boolean tempered, int left, String what) {

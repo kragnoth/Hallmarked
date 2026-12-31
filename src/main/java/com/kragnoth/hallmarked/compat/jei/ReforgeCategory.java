@@ -15,7 +15,6 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Equipment + material -> the same equipment with a re-rolled quality. */
 public class ReforgeCategory implements IRecipeCategory<ReforgeMaterialRecipe> {
-    private static final int W = 120, H = 38;
+    private static final int W = 140, H = 42;
 
     private final IDrawable icon;
     private final IDrawableStatic arrow;
@@ -62,7 +61,8 @@ public class ReforgeCategory implements IRecipeCategory<ReforgeMaterialRecipe> {
         Component note = recipe.isCatchAll()
                 ? Component.translatable("jei.hallmarked.reforge.any")
                 : Component.translatable("jei.hallmarked.reforge.rerolls");
-        g.drawString(font, note.copy().withStyle(ChatFormatting.DARK_GRAY), 2, H - 10, 0xFF555555, false);
+        Ink.panel(g, 26, W, H);
+        g.drawString(font, note, 4, 30, Ink.TEXT, false);
     }
 
     /** Every registered item that counts as equipment (tags + fallback), for catch-all recipes. */
