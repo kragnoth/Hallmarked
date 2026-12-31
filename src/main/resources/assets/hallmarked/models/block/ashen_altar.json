@@ -5,7 +5,9 @@
     "base": "minecraft:block/polished_blackstone",
     "column": "minecraft:block/chiseled_polished_blackstone",
     "top": "minecraft:block/soul_soil",
-    "rim": "minecraft:block/polished_blackstone_bricks"
+    "rim": "minecraft:block/polished_blackstone_bricks",
+    "cloth": "hallmarked:block/ashen_altar_cloth",
+    "fringe": "hallmarked:block/ashen_altar_fringe"
   },
   "elements": [
     {
@@ -98,6 +100,112 @@
           "texture": "#rim"
         }
       }
+    },
+    {
+      "from": [
+        1.5,
+        14,
+        -0.3
+      ],
+      "to": [
+        14.5,
+        14.3,
+        16.3
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            16
+          ],
+          "texture": "#cloth"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            0.4
+          ],
+          "texture": "#fringe"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            0.4
+          ],
+          "texture": "#fringe"
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        8.3,
+        -0.3
+      ],
+      "to": [
+        14.5,
+        14.3,
+        -0.3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            6
+          ],
+          "texture": "#fringe"
+        },
+        "south": {
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            6
+          ],
+          "texture": "#fringe"
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        8.3,
+        16.3
+      ],
+      "to": [
+        14.5,
+        14.3,
+        16.3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            6
+          ],
+          "texture": "#fringe"
+        },
+        "south": {
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            6
+          ],
+          "texture": "#fringe"
+        }
+      }
     }
-  ]
+  ],
+  "render_type": "minecraft:cutout"
 }

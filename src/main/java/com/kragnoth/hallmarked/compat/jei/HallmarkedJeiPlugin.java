@@ -100,6 +100,12 @@ public class HallmarkedJeiPlugin implements IModPlugin {
         reg.addRecipeCatalyst(new ItemStack(net.minecraft.world.item.Items.SMITHING_TABLE), InlayCategory.TYPE);
     }
 
+    /** The altar's title opens its offerings, as the arrow does in a furnace. */
+    @Override
+    public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration reg) {
+        reg.addRecipeClickArea(com.kragnoth.hallmarked.client.AshenAltarScreen.class, 40, 3, 96, 10, OfferingCategory.TYPE);
+    }
+
     /** Teach JEI's smithing category about the single data-driven inlay recipe (shown generically). */
     @Override
     public void registerVanillaCategoryExtensions(mezz.jei.api.registration.IVanillaCategoryExtensionRegistration reg) {

@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "hallmarked:block/ashen_altar"
+    },
+    "facing=east": {
+      "model": "hallmarked:block/ashen_altar",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "hallmarked:block/ashen_altar",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "hallmarked:block/ashen_altar",
+      "y": 270
     }
   }
 }

@@ -1491,6 +1491,16 @@ final class QaSuite {
         ItemStack raw = gradedSword();
         raw.remove(HMRegistries.GRADE.get());
         if (!"hallmarked.tempering.refuse.ungraded".equals(Tempering.refusal(raw))) bug("altar", "no reason given for an ungraded piece");
+        for (var g : Grading.GRADES.all()) {
+            if (g.weights().values().stream().allMatch(w -> w <= 0)) continue;
+            ItemStack best = new ItemStack(Items.NETHERITE_SWORD);
+            best.set(HMRegistries.GRADE.get(), Grading.rollData(best, g, random));
+            for (int i = 0; i < 20; i++) useAltar(at, best, new ItemStack(Items.ECHO_SHARD, 2), true, 1, "grade " + g.name());
+        }
+        ItemStack plain = gradedSword();
+        var menuOnly = new com.kragnoth.hallmarked.menu.AshenAltarMenu(1, alice.getInventory());
+        if (menuOnly.getSlot(0).mayPlace(new ItemStack(Items.DIRT)) || menuOnly.getSlot(1).mayPlace(new ItemStack(Items.DIRT))) bug("altar", "dirt fits a slot");
+        if (!menuOnly.getSlot(0).mayPlace(plain) || menuOnly.getSlot(1).mayPlace(plain)) bug("altar", "a sword fits the wrong slot");
         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
 
         // Rolled odds match the shown ones (within 4 sigma).
@@ -1625,15 +1635,40 @@ final class QaSuite {
         if (p.parcels().isEmpty() || !com.kragnoth.hallmarked.network.SyncParcelsPayload.CODEC.decode(buf).equals(p)) bug("setright", "parcel sync round trip differs");
     }
 
+    /** Shift-clicks both stacks into the altar's menu, lights it, closes it, and counts what came back. */
     private void useAltar(BlockPos at, ItemStack piece, ItemStack pay, boolean tempered, int left, String what) {
-        alice.setShiftKeyDown(false);
-        alice.setItemInHand(InteractionHand.MAIN_HAND, piece);
-        alice.setItemInHand(InteractionHand.OFF_HAND, pay);
-        alice.gameMode.useItemOn(alice, level, alice.getMainHandItem(), InteractionHand.MAIN_HAND, hit(at, Direction.UP));
-        if (Tempering.isTempered(alice.getMainHandItem()) != tempered) bug("altar", what + ": tempered should be " + tempered);
-        if (alice.getOffhandItem().getCount() != left) bug("altar", what + ": " + alice.getOffhandItem().getCount() + " left, expected " + left);
-        alice.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        alice.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        var inv = alice.getInventory();
+        inv.clearContent();
+        // As with Better Combat's two-handed weapons, the hands hold something else.
+        inv.setItem(0, new ItemStack(Items.NETHERITE_AXE));
+        inv.setItem(9, piece.copy());
+        inv.setItem(10, pay.copy());
+        alice.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 1.5, 180, 30);
+        var menu = new com.kragnoth.hallmarked.menu.AshenAltarMenu(1, inv, net.minecraft.world.inventory.ContainerLevelAccess.create(level, at));
+        if (!menu.stillValid(alice)) bug("altar", what + ": menu not valid beside the altar");
+        menu.quickMoveStack(alice, 3);
+        menu.quickMoveStack(alice, 4);
+        boolean was = Tempering.isTempered(piece), ready = menu.ready();
+        Map<TemperOutcome.Effect, Double> want = new java.util.EnumMap<>(TemperOutcome.Effect.class);
+        for (var e : TemperOutcome.Effect.values()) want.put(e, menu.chance(e));
+        boolean lit = menu.clickMenuButton(alice, com.kragnoth.hallmarked.menu.AshenAltarMenu.BUTTON_TEMPER);
+        if (lit != ready || lit != (tempered && !was)) bug("altar", what + ": button ready " + ready + ", lit " + lit);
+        if (lit && Math.abs(want.values().stream().mapToDouble(d -> d).sum() - 100) > 0.3) bug("altar", what + ": shown odds add up to " + want);
+        if (lit && (menu.outcome() == null || want.get(menu.outcome().effect()) <= 0)) bug("altar", what + ": outcome " + menu.outcome() + " wasn't in the odds " + want);
+        if (lit && menu.clickMenuButton(alice, 0)) bug("altar", what + ": lit twice");
+        if (lit && (!menu.piece().isEmpty() || !Tempering.isTempered(menu.result()))) bug("altar", what + ": the result isn't in its slot");
+        if (lit && tempered && left % 2 == 1) menu.quickMoveStack(alice, 2);
+        menu.removed(alice);
+        int pieces = 0, tempers = 0, paid = 0;
+        for (int i = 1; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(piece.getItem())) { pieces++; if (Tempering.isTempered(s)) tempers++; }
+            else if (!pay.isEmpty() && s.is(pay.getItem())) paid += s.getCount();
+        }
+        if (pieces != 1) bug("altar", what + ": " + pieces + " pieces after closing, expected 1");
+        if ((tempers == 1) != tempered) bug("altar", what + ": tempered should be " + tempered);
+        if (paid != left) bug("altar", what + ": " + paid + " left, expected " + left);
+        inv.clearContent();
     }
 
     // ---- network ----------------------------------------------------------------------------------

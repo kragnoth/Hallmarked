@@ -37,11 +37,13 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void screens(RegisterMenuScreensEvent e) {
             e.register(HMRegistries.ASSAY_ANVIL_MENU.get(), AssayAnvilScreen::new);
+            e.register(HMRegistries.ASHEN_ALTAR_MENU.get(), AshenAltarScreen::new);
         }
 
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerBlockEntityRenderer(HMRegistries.ASSAY_ANVIL_BE.get(), AssayAnvilRenderer::new);
+            e.registerBlockEntityRenderer(HMRegistries.ASHEN_ALTAR_BE.get(), AshenAltarRenderer::new);
         }
     }
 

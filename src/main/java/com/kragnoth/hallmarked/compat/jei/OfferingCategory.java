@@ -25,7 +25,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** One page per Ashen Altar offering: what to hold in each hand, the odds it buys, and that a piece gets one try. */
+/** One page per Ashen Altar offering: what goes on the altar, the odds it buys, and that a piece gets one try. */
 public class OfferingCategory implements IRecipeCategory<Offering> {
     public static final RecipeType<Offering> TYPE = RecipeType.create("hallmarked", "offering", Offering.class);
     private static final int W = 176, H = 124;
