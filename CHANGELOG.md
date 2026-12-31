@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.26.0 for Minecraft 26.1.2
+
+### Added
+- The Ashen Altar has its own screen: put in a piece and an offering, check the odds for that piece, then strike the
+  hammer. Closing it returns what's inside.
+- The altar wears a green cloth with its offerings laid out on it, on the block and in the screen. Hover one in the
+  screen for its odds. Offerings added by datapacks join the pile; past 12, a random 12 are shown.
+- Botched gear can be set right: one Smith's Stamp in the Assay Anvil replaces a bad mark and a Shoddy grade with sound
+  ones, at the same price for wood and netherite. The item tag `hallmarked:sets_right` changes the material.
+- JEI has a handbook of every mark, grade, affix, set, unique and Mountebank price, written from the loaded data. Look up
+  the uses of the Assay Anvil.
+
+### Fixed
+- The altar works while you hold a two-handed weapon (Better Combat).
+
 ## 1.25.0 for Minecraft 26.1.2
 
 ### Added

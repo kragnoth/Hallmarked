@@ -87,6 +87,23 @@ public final class Tempering {
         return out;
     }
 
+    /** The odds for this very piece: its workmanship counts, and at the top grade a rise turns into a forbidden affix. */
+    public static Map<TemperOutcome.Effect, Double> chances(ItemStack piece, Offering offering) {
+        Map<TemperOutcome.Effect, Double> out = chances(offering, Grading.temperBias(Grading.dataOf(piece)));
+        if (nextGrade(Grading.gradeOf(piece)) == null) {
+            Double up = out.remove(TemperOutcome.Effect.ASCEND);
+            if (up != null) out.merge(TemperOutcome.Effect.FORBIDDEN, up, Double::sum);
+        }
+        return out;
+    }
+
+    /** The outcomes in an order both sides agree on, so one can be sent as a number. */
+    public static List<TemperOutcome> sortedOutcomes() {
+        List<TemperOutcome> out = new ArrayList<>(OUTCOMES.all());
+        out.sort(java.util.Comparator.comparing(TemperOutcome::name));
+        return out;
+    }
+
     /** "12.5%" */
     public static String percent(double chance) {
         return new java.text.DecimalFormat("#.#").format(chance) + "%";
@@ -106,6 +123,9 @@ public final class Tempering {
                 stack.set(HMRegistries.GRADE.get(), Grading.rollData(stack, next, random));
             } else {
                 effect = TemperOutcome.Effect.FORBIDDEN; // already at the top: the altar gives something else
+                for (TemperOutcome o : OUTCOMES.all()) {
+                    if (o.effect() == effect) { outcome = o; break; }
+                }
             }
         }
         if (effect == TemperOutcome.Effect.FORBIDDEN || effect == TemperOutcome.Effect.FLAW) {

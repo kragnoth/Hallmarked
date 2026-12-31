@@ -37,11 +37,13 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void screens(RegisterMenuScreensEvent e) {
             e.register(HMRegistries.ASSAY_ANVIL_MENU.get(), AssayAnvilScreen::new);
+            e.register(HMRegistries.ASHEN_ALTAR_MENU.get(), AshenAltarScreen::new);
         }
 
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerBlockEntityRenderer(HMRegistries.ASSAY_ANVIL_BE.get(), AssayAnvilRenderer::new);
+            e.registerBlockEntityRenderer(HMRegistries.ASHEN_ALTAR_BE.get(), AshenAltarRenderer::new);
         }
     }
 
@@ -160,6 +162,7 @@ public final class ClientEvents {
                 if (sealed != null) addInlay(block, entries, sealed, Marks.SEALED_INDEX, true);
             }
 
+            setRightHint(block, stack);
             insert(e, stack, grade, block);
         }
 
@@ -190,6 +193,13 @@ public final class ClientEvents {
             }
             tip.add(Component.translatable(shift ? "tooltip.hallmarked.altar.once" : "tooltip.hallmarked.altar.shift")
                     .withStyle(ChatFormatting.DARK_GRAY));
+        }
+
+        /** Points at the way out for a piece with a harmful mark or a flaw. */
+        private static void setRightHint(List<Component> block, ItemStack stack) {
+            if (!com.kragnoth.hallmarked.quality.SettingRight.needed(stack)) return;
+            Component material = com.kragnoth.hallmarked.quality.SettingRight.materialName();
+            if (material != null) block.add(Component.translatable("tooltip.hallmarked.set_right", material).withStyle(ChatFormatting.YELLOW));
         }
 
         private static void insert(ItemTooltipEvent e, ItemStack stack, Grade grade, List<Component> block) {
@@ -256,6 +266,7 @@ public final class ClientEvents {
                 }
                 block.add(line);
             }
+            setRightHint(block, stack);
             block.add(Component.translatable("tooltip.hallmarked.shift").withStyle(ChatFormatting.DARK_GRAY));
         }
 

@@ -48,10 +48,21 @@ public final class Reforging {
 
     @Nullable
     public static Quality roll(ItemStack stack, RandomSource random) {
+        return pick(rollable(stack), random);
+    }
+
+    /** {@link #pool} without the qualities the item's material tier rules out. */
+    static List<Quality> rollable(ItemStack stack) {
         List<Quality> pool = new ArrayList<>(pool(stack));
         // Material tiers can rule out the top qualities (server-side data; rolling only happens on the server).
         var tier = com.kragnoth.hallmarked.tier.ItemTier.of(stack);
         if (tier != null && !tier.blockedQualities().isEmpty()) pool.removeIf(q -> tier.blockedQualities().contains(q.name()));
+        return pool;
+    }
+
+    /** Weighted pick, or null if nothing in the list can roll. */
+    @Nullable
+    static Quality pick(List<Quality> pool, RandomSource random) {
         long total = 0;
         for (Quality q : pool) total += q.weight();
         if (total <= 0) return null;

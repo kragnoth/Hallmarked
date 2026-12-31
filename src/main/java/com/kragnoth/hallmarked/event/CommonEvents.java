@@ -6,6 +6,7 @@ import com.kragnoth.hallmarked.config.HallmarkedConfig;
 import com.kragnoth.hallmarked.grade.Grading;
 import com.kragnoth.hallmarked.grade.Marks;
 import com.kragnoth.hallmarked.network.SyncAltarPayload;
+import com.kragnoth.hallmarked.network.SyncParcelsPayload;
 import com.kragnoth.hallmarked.network.SyncQualitiesPayload;
 import com.kragnoth.hallmarked.quality.Qualities;
 import com.kragnoth.hallmarked.quality.Equipment;
@@ -76,9 +77,11 @@ public final class CommonEvents {
     public static void onDatapackSync(OnDatapackSyncEvent event) {
         SyncQualitiesPayload payload = SyncQualitiesPayload.snapshot();
         SyncAltarPayload altar = SyncAltarPayload.snapshot();
+        SyncParcelsPayload parcels = SyncParcelsPayload.snapshot(event.getPlayerList().getServer());
         event.getRelevantPlayers().forEach(p -> {
             PacketDistributor.sendToPlayer(p, payload);
             if (p.connection.hasChannel(SyncAltarPayload.TYPE)) PacketDistributor.sendToPlayer(p, altar);
+            if (p.connection.hasChannel(SyncParcelsPayload.TYPE)) PacketDistributor.sendToPlayer(p, parcels);
         });
     }
 

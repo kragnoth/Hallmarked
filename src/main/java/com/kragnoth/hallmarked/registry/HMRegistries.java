@@ -232,12 +232,18 @@ public final class HMRegistries {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.kragnoth.hallmarked.gamble.CofferBlockEntity>> MOUNTEBANK_COFFER_BE =
             BLOCK_ENTITIES.register("mountebank_coffer",
                     () -> new BlockEntityType<>(com.kragnoth.hallmarked.gamble.CofferBlockEntity::new, java.util.Set.of(MOUNTEBANK_COFFER.get())));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.kragnoth.hallmarked.tempering.AshenAltarBlockEntity>> ASHEN_ALTAR_BE =
+            BLOCK_ENTITIES.register("ashen_altar",
+                    () -> new BlockEntityType<>(com.kragnoth.hallmarked.tempering.AshenAltarBlockEntity::new, java.util.Set.of(ASHEN_ALTAR.get())));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AssayAnvilBlockEntity>> ASSAY_ANVIL_BE =
             BLOCK_ENTITIES.register("assay_anvil",
                     () -> new BlockEntityType<>(AssayAnvilBlockEntity::new, java.util.Set.of(ASSAY_ANVIL.get())));
 
     public static final DeferredHolder<MenuType<?>, MenuType<AssayAnvilMenu>> ASSAY_ANVIL_MENU =
             MENUS.register("assay_anvil", () -> IMenuTypeExtension.create(AssayAnvilMenu::new));
+    public static final DeferredHolder<MenuType<?>, MenuType<com.kragnoth.hallmarked.menu.AshenAltarMenu>> ASHEN_ALTAR_MENU =
+            MENUS.register("ashen_altar", () -> new MenuType<>(com.kragnoth.hallmarked.menu.AshenAltarMenu::new,
+                    net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.hallmarked"))

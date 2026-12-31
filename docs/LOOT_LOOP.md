@@ -11,6 +11,11 @@ Uses for scrap:
 * 4 scrap make 1 Smith's Stamp (2×2 recipe).
 * 2 scrap re-mark any equipment at the Assay Anvil (`recipe/reforge/scrap.json`).
 
+## Setting botched gear right
+1 **Smith's Stamp** in the Assay Anvil fixes a piece with a bad mark (Forsaken, Rusted, Broken...) or a Shoddy grade, both at
+once if need be. The new mark is never a bad one, and the new grade is Common or better at crafting odds. It costs the same
+for wood and netherite. The tooltip of such a piece says so. See [INTEGRATION.md](INTEGRATION.md).
+
 ## Appraisal
 Found gear (from loot or mobs, not crafted) of a grade with `"appraise": true` (Masterwork, Gearwrought, Unique)
 arrives **Unappraised**:
@@ -47,8 +52,11 @@ The default chances are 1 % from loot and 0.2 % from mobs (the Quiet Charm is 2 
 
 ## Tempering at the Ashen Altar
 * **Recipe:** candles, crying obsidian and polished blackstone.
-* **Use:** hold a graded, appraised, non-unique piece in your main hand and an **offering** in your off hand, then use
-  the altar. The altar's tooltip (hold Shift) and its JEI page show the same table.
+* **Use:** open the altar, put in a graded, appraised, non-unique piece and an **offering**, and strike the hammer. The
+  screen shows the odds for that piece, workmanship included, before you commit. Closing it returns what's inside.
+  The items lying on the cloth, on the block and in its screen, are the loaded offerings; hover one for its odds.
+  They move closer together as packs add more and pile up from the eighth; past 12, a random 12 are shown.
+* The altar's tooltip (hold Shift) and its JEI page show the table below.
 
 | Offering | Ascend | Forbidden | Marred | Silent |
 |---|---|---|---|---|

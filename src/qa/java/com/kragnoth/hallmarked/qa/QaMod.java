@@ -17,6 +17,8 @@ public final class QaMod {
             MinecraftServer server = e.getServer();
             if (!server.isDedicatedServer()) return;
             ticks++;
+            // The arena is at 0, 0, which a new world's spawn may be far from; unloaded chunks hide their dropped items.
+            if (ticks == 1) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) server.overworld().setChunkForced(x, z, true);
             if (ticks == 60) suite = new QaSuite(server);
             if (suite != null && ticks > 60 && suite.step(ticks)) {
                 suite = null;

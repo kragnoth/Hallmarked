@@ -1,0 +1,7 @@
+{
+  "criteria": {
+    "set_right": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

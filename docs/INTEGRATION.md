@@ -23,6 +23,24 @@ ServerEvents.recipes(e => {
 })
 ```
 
+## Setting botched gear right (`hallmarked:sets_right`)
+One item from the `hallmarked:sets_right` item tag (default: the Smith's Stamp) in the Assay Anvil replaces a bad mark and a
+flawed grade, on any piece of equipment.
+* **Bad mark:** at least one of its modifiers hurts this piece and none helps. It's worked out from the numbers, so your own
+  marks count without extra data. Trade-offs such as *Vicious* are left alone.
+* **Flawed grade:** any grade with `"flaws"` above 0 (Shoddy). The new grade rolls at crafting odds without the flawed ones.
+* **Stays:** enchantments, inlays, wear and curses. Tempered pieces are locked, and a sound piece doesn't use up the item.
+* **Events:** a new mark posts `ReforgeEvent`, a new grade posts `ItemGradedEvent` with the source `crafted`.
+* **Quests:** the player gets the hidden advancement `hallmarked:set_right`.
+* **Change or switch off:** edit the tag; an empty tag turns it off, tooltip and JEI page included.
+
+```js
+ServerEvents.tags('item', e => {
+  e.removeAll('hallmarked:sets_right')
+  e.add('hallmarked:sets_right', 'minecraft:diamond')
+})
+```
+
 ## Graded ingredient (`hallmarked:graded`)
 This ingredient matches items by grade and/or quality. It works wherever an ingredient is accepted, including vanilla
 recipes, Create, KubeJS and JEI.
@@ -72,5 +90,11 @@ All of these act on the item in your main hand.
 
 ## JEI
 * **Assay Anvil category:** every `reforge_material` recipe, with the material cost shown, and the anvil as the catalyst.
-* **Info pages** on the Assay Anvil and on the baubles.
+  Each repair material has a page too.
+* **Set Right:** found from any piece of equipment or the Smith's Stamp.
+* **Handbook:** look up the uses of the Assay Anvil for the Gear Handbook, Marks, Grades of Work, Affixes, Charms and
+  Cantrips, Gear Sets and Unique Gear; the grindstone for Salvage; the Mountebank's Coffer for The Mountebank. They're
+  written from the loaded data, so datapack changes show up by themselves.
+* **Inlays** and **Ashen Altar** offerings.
+* **Info pages** on the Assay Anvil, scrap, stamp, seal, altar, coffer, token and baubles.
 * The JEI plugin loads only when JEI is installed.

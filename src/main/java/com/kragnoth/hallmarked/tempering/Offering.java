@@ -19,7 +19,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Something the Ashen Altar accepts from the off hand ({@code data/<ns>/offerings/*.json}), and the odds it buys.
+ * Something the Ashen Altar accepts ({@code data/<ns>/offerings/*.json}), and the odds it buys.
  *
  * <pre>{@code { "item": "minecraft:echo_shard", "count": 1,
  *   "odds": { "ascend": 40, "forbidden": 25, "flaw": 20, "nothing": 15 } } }</pre>

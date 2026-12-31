@@ -1,27 +1,30 @@
 package com.kragnoth.hallmarked.tempering;
 
-import com.kragnoth.hallmarked.grade.Grade;
-import com.kragnoth.hallmarked.grade.Grading;
-import java.util.List;
-import net.minecraft.ChatFormatting;
+import com.kragnoth.hallmarked.menu.AshenAltarMenu;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -29,16 +32,62 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The Ashen Altar. Hold a graded piece in your main hand and an {@link Offering} in your off hand, then use the
- * altar. The offering is consumed and the piece is tempered: sometimes better, sometimes worse, always locked.
- * Better offerings buy better odds. Used any other way, the altar says what it wants.
+ * The Ashen Altar. Opens a screen for a graded piece and an {@link Offering}; lighting it consumes the offering and
+ * tempers the piece: sometimes better, sometimes worse, always locked. Better offerings buy better odds.
  */
-public class AshenAltarBlock extends Block {
+public class AshenAltarBlock extends BaseEntityBlock {
+    public static final MapCodec<AshenAltarBlock> CODEC = simpleCodec(AshenAltarBlock::new);
+    /** The side the cloth hangs down and the offerings lie along. */
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape SHAPE = Shapes.or(box(1, 0, 1, 15, 4, 15), box(3, 4, 3, 13, 11, 13), box(0, 11, 0, 16, 14, 16));
 
     public AshenAltarBlock(BlockBehaviour.Properties properties) {
         super(properties.mapColor(MapColor.COLOR_BLACK).sound(SoundType.POLISHED_DEEPSLATE)
                 .strength(3.0F, 9.0F).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 5));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rot) {
+        return state.setValue(FACING, rot.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new AshenAltarBlockEntity(pos, state);
+    }
+
+    /** Altars placed before the cloth have no block entity yet; asking for it creates one, and the update draws it. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (!level.getChunkAt(pos).getBlockEntities().containsKey(pos) && level.getBlockEntity(pos) != null) {
+            level.sendBlockUpdated(pos, state, state, UPDATE_CLIENTS);
+        }
     }
 
     @Override
@@ -47,66 +96,14 @@ public class AshenAltarBlock extends Block {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
-                                              InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.TRY_WITH_EMPTY_HAND;
-        ItemStack paid = player.getOffhandItem();
-        if (!Tempering.canTemper(stack)) {
-            // Stay out of the way when the off hand holds something else, e.g. a torch to place.
-            String why = Tempering.refusal(stack);
-            if (why == null || (!paid.isEmpty() && Tempering.offeringFor(paid) == null)) return InteractionResult.TRY_WITH_EMPTY_HAND;
-            if (!level.isClientSide()) say(player, Component.translatable(why));
-            return InteractionResult.SUCCESS;
-        }
-        Offering offering = Tempering.offeringFor(paid);
-        if (offering == null || paid.getCount() < offering.count()) {
-            if (!level.isClientSide()) {
-                say(player, offering == null ? Component.translatable("hallmarked.tempering.need_catalyst", offeringList())
-                        : Component.translatable("hallmarked.tempering.need_more", offering.label(), paid.getCount()));
-            }
-            return InteractionResult.SUCCESS;
-        }
-        if (level.isClientSide()) return InteractionResult.SUCCESS;
-
-        Grade before = Grading.gradeOf(stack);
-        TemperOutcome outcome = Tempering.temper(stack, offering, level.getRandom());
-        if (outcome == null) return InteractionResult.FAIL;
-        if (!player.getAbilities().instabuild) paid.shrink(offering.count());
-
-        ServerLevel sl = (ServerLevel) level;
-        sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 24, 0.25, 0.2, 0.25, 0.02);
-        sl.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 12, 0.2, 0.3, 0.2, 0.01);
-        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 1.0F, 0.7F);
-
-        player.sendOverlayMessage(Component.translatable(outcome.name()).withStyle(ChatFormatting.DARK_RED));
-        Grade after = Grading.gradeOf(stack);
-        if (player instanceof ServerPlayer sp && after != null && after != before && after.announce() != null) {
-            Grading.announce(sp, stack, after);
-        }
-        return InteractionResult.CONSUME;
-    }
-
-    /** Empty-handed: say how it works. */
-    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
-        if (!level.isClientSide()) say(player, Component.translatable("hallmarked.tempering.how"));
+        if (!level.isClientSide()) player.openMenu(state.getMenuProvider(level, pos));
         return InteractionResult.SUCCESS;
     }
 
-    private static void say(Player player, Component text) {
-        player.sendOverlayMessage(text.copy().withStyle(ChatFormatting.GRAY));
-    }
-
-    /** "8x Amethyst Shard, 4x Blaze Powder, ..." */
-    private static Component offeringList() {
-        MutableComponent out = Component.empty();
-        List<Offering> all = Tempering.offerings();
-        for (int i = 0; i < Math.min(5, all.size()); i++) {
-            if (i > 0) out.append(", ");
-            out.append(all.get(i).label());
-        }
-        if (all.size() > 5) out.append(", ...");
-        return out;
+    @Override
+    protected MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {
+        return new SimpleMenuProvider((id, inv, p) -> new AshenAltarMenu(id, inv, ContainerLevelAccess.create(level, pos)),
+                Component.translatable("block.hallmarked.ashen_altar"));
     }
 }

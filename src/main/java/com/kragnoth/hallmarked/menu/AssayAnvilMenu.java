@@ -4,6 +4,7 @@ import com.kragnoth.hallmarked.block.AssayAnvilBlockEntity;
 import com.kragnoth.hallmarked.api.event.ReforgeEvent;
 import com.kragnoth.hallmarked.quality.Quality;
 import com.kragnoth.hallmarked.quality.Reforging;
+import com.kragnoth.hallmarked.quality.SettingRight;
 import com.kragnoth.hallmarked.registry.HMRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -61,7 +62,7 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
         addDataSlots(data);
     }
 
-    public static final int ACTION_NONE = 0, ACTION_REFORGE = 1, ACTION_APPRAISE = 2;
+    public static final int ACTION_NONE = 0, ACTION_REFORGE = 1, ACTION_APPRAISE = 2, ACTION_SET_RIGHT = 3;
 
     /** What the hammer will do: server-computed, synced through the data slot. */
     public int action() {
@@ -70,6 +71,10 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
 
     public boolean canReforge() {
         return action() != ACTION_NONE;
+    }
+
+    public ItemStack material() {
+        return items.stack(AssayAnvilBlockEntity.SLOT_MATERIAL);
     }
 
     public ItemStack equipment() {
@@ -82,6 +87,7 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
         if (!level.isClientSide()) {
             ItemStack eq = items.stack(0);
             data.set(0, com.kragnoth.hallmarked.grade.Grading.isUnappraised(eq) ? ACTION_APPRAISE
+                    : SettingRight.canSetRight(eq, items.stack(1)) ? ACTION_SET_RIGHT
                     : Reforging.canReforge(level, eq, items.stack(1)) ? ACTION_REFORGE : ACTION_NONE);
         }
         super.broadcastChanges();
@@ -102,6 +108,10 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
                 broadcastChanges();
                 return;
             }
+            if (SettingRight.canSetRight(equip, mat)) {
+                setRight(player, level, p, equip, mat);
+                return;
+            }
             int cost = Reforging.materialCost(level, equip, mat);
             if (cost <= 0 || mat.getCount() < cost) return;
 
@@ -117,6 +127,41 @@ public class AssayAnvilMenu extends AbstractContainerMenu {
             level.playSound(null, p, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
             broadcastChanges();
         });
+    }
+
+    /** Replaces a bad mark and a flawed grade in one strike; if neither could be changed, nothing is used up. */
+    private void setRight(Player player, Level level, BlockPos pos, ItemStack equip, ItemStack mat) {
+        ItemStack result = equip.copy();
+        boolean changed = false;
+        int cost = SettingRight.COST;
+        if (SettingRight.hasBadMark(equip)) {
+            Quality rolled = SettingRight.rollMark(equip, level.getRandom());
+            if (rolled != null) {
+                ReforgeEvent event = NeoForge.EVENT_BUS.post(new ReforgeEvent(player, equip.copy(), mat.copy(), cost, rolled));
+                if (event.isCanceled() || event.getQuality() == null || event.getCost() > mat.getCount()) return;
+                cost = event.getCost();
+                result.set(HMRegistries.QUALITY.get(), event.getQuality().name());
+                changed = true;
+            }
+        }
+        if (SettingRight.hasBadGrade(equip)) {
+            changed |= com.kragnoth.hallmarked.grade.Grading.regradeSound(result, player.getLuck(), level.getRandom(),
+                    com.kragnoth.hallmarked.grade.Grading.Context.of(player));
+        }
+        if (!changed) return;
+        if (cost > 0) items.shrink(1, cost);
+        setEquipment(result);
+        level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.0F);
+        broadcastChanges();
+        award(player);
+    }
+
+    /** The hidden advancement {@code hallmarked:set_right}: gives quests and datapacks something to wait for. */
+    private static void award(Player player) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || sp.level().getServer() == null) return;
+        var advancement = sp.level().getServer().getAdvancements().get(com.kragnoth.hallmarked.Hallmarked.id("set_right"));
+        if (advancement != null) sp.getAdvancements().award(advancement, "set_right");
     }
 
     private void setEquipment(ItemStack stack) {
