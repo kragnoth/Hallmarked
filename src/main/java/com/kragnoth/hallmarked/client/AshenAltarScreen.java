@@ -144,8 +144,10 @@ public class AshenAltarScreen extends AbstractContainerScreen<AshenAltarMenu> {
             }
             int i = 0;
             for (TemperOutcome.Effect e : TemperOutcome.Effect.values()) {
-                if (menu.chance(e) <= 0) continue;
-                g.drawString(font, odds(e, menu.chance(e)), TEXT_X + i % 2 * (TEXT_W / 2 + 2), TEXT_Y + i / 2 * LINE, -1, false);
+                double chance = menu.chance(e);
+                if (chance <= 0) continue;
+                // Two columns have no room for decimals; they only matter on small chances.
+                g.drawString(font, odds(e, chance >= 10 ? Math.round(chance) : chance), TEXT_X + i % 2 * (TEXT_W / 2 + 2), TEXT_Y + i / 2 * LINE, -1, false);
                 i++;
             }
         } else {
